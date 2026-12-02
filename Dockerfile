@@ -23,6 +23,8 @@ RUN mise exec -- pnpm build
 FROM --platform=$BUILDPLATFORM golang:1.27.4 AS gob
 
 ARG VERSION="unknown"
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /build
 
