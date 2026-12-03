@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/adhocore/gronx v1.20.14
 	github.com/bwmarrin/discordgo v0.29.0
-	github.com/coreos/go-oidc/v3 v3.21.0
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-telegram/bot v1.31.0
 	github.com/gotify/go-api-client/v2 v2.0.4
@@ -48,7 +48,7 @@ require (
 	github.com/getsentry/sentry-go/echo v0.50.0 // indirect
 	github.com/go-faster/city v1.0.1 // indirect
 	github.com/go-faster/errors v0.7.1 // indirect
-	github.com/go-jose/go-jose/v4 v4.1.4 // indirect
+	github.com/go-jose/go-jose/v4 v4.1.8 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-openapi/analysis v1.0.0 // indirect
