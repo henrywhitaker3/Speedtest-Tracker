@@ -1,3 +1,18 @@
+## [2.10.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.0..v2.10.1) - 2026-12-06
+
+### 🐛 Bug Fixes
+
+- Build the Go binary for the target architecture - ([7cb0a42](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/7cb0a42a51cca79872ffdcd246f31d760c5ee2ef))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/adhocore/gronx to v1.20.14 - ([603bc05](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/603bc057f84c297ed6faeef47a35b39146204320))
+- *(deps)* Update module modernc.org/sqlite to v1.64.0 - ([46e5a4a](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/46e5a4a6d9c034be5671c2db8b22b60fe9221899))
+- *(deps)* Update module github.com/italypaleale/francis to v0.3.0 - ([847bc01](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/847bc01476129bb5aa90a575f186b985291b92f3))
+- *(deps)* Update module github.com/go-telegram/bot to v1.31.1 - ([45ad670](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/45ad6704d979ba72957e5834d8d7c770a7d69b36))
+- *(deps)* Update module github.com/coreos/go-oidc/v3 to v3.22.0 - ([adf0f22](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/adf0f2283bdd16e7bda7bb4596382b640fb41b82))
+- *(deps)* Update module go.opentelemetry.io/otel to v1.48.0 - ([036f5b0](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/036f5b06b84e482db8e98bd9a0090c78444f5f1c))
+- *(deps)* Update module github.com/adhocore/gronx to v1.20.15 - ([542530f](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/542530f963c0d2eb994fd86340956d43836245f9))
 ## [2.10.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.9.2..v2.10.0) - 2026-11-27
 
 ### 🚀 Features
