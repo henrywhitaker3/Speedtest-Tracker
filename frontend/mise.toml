@@ -2,7 +2,7 @@
 
 [tools]
 pnpm = "12.29.0"
-node = "26.14.0"
+node = "26.15.0"
 
 [tasks.ui]
 run = "pnpm run dev"
