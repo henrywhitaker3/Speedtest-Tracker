@@ -1,3 +1,14 @@
+## [2.10.2](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.1..v2.10.2) - 2026-12-12
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/labstack/echo/v5 to v5.5.0 - ([1c0a972](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/1c0a97232caf6546c3a9f016dd6e2c07dc651a47))
+- *(deps)* Update module github.com/adhocore/gronx to v1.20.17 - ([c551570](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/c551570e3b15b041e6135aa4d8f144834c2d2e94))
+- *(deps)* Update windowframe to v2.7.6 - ([bc25efa](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/bc25efa3c9939b13f26dcb628ea2e388d058ac0a))
+
+### ⚙️ Miscellaneous Tasks
+
+- Update go version in go.mod - ([41ed621](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/41ed62118d20a5701508b965705e4141f587e9a7))
 ## [2.10.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.0..v2.10.1) - 2026-12-06
 
 ### 🐛 Bug Fixes
