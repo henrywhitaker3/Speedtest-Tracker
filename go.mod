@@ -1,6 +1,6 @@
 module github.com/henrywhitaker3/Speedtest-Tracker/v2
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/adhocore/gronx v1.20.15
