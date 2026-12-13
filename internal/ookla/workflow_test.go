@@ -105,6 +105,36 @@ func TestSpeedtestWorkflowWeather(t *testing.T) {
 	}
 }
 
+func TestSpeedtestWorkflowPersistsServerIDOnFailure(t *testing.T) {
+	db, err := database.Sqlite(filepath.Join(t.TempDir(), "results.db"))
+	require.NoError(t, err)
+	require.NoError(t, results.Register(db))
+	repo := results.NewRepo(db)
+	result, err := repo.Create(t.Context())
+	require.NoError(t, err)
+
+	wf, err := buildWorkflow(WorkflowOpts{
+		Repo:     repo,
+		Runner:   &workflowRunnerStub{pickedServerID: 42, runErr: errors.New("speedtest failed")},
+		Notifier: &workflowNotifierStub{},
+	})
+	require.NoError(t, err)
+	host := startWorkflowHost(t, wf)
+	service := wf.Service(host.Service())
+	id, _, err := service.Start(t.Context(), RunWorkflow{Result: *result})
+	require.NoError(t, err)
+	status := awaitWorkflowStatus(t, service, id)
+	require.Equalf(t, workflow.StatusCompleted, status.Status, "workflow cause: %s", status.Cause)
+
+	stored, err := repo.Get(t.Context(), result.ID)
+	require.NoError(t, err)
+	assert.True(t, stored.Complete)
+	require.NotNil(t, stored.Error)
+	assert.Equal(t, "speedtest failed", *stored.Error)
+	require.NotNil(t, stored.ServerID)
+	assert.Equal(t, 42, *stored.ServerID)
+}
+
 type workflowWeatherStub struct {
 	mu    sync.Mutex
 	data  weather.WeatherData

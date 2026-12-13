@@ -159,6 +159,7 @@ func workflowRun(repo workflowRepo, runner testRunner) workflow.RunFunc {
 		if err != nil {
 			slog.WarnContext(ctx, "speedtest failed", "error", err)
 			result.Error = new(err.Error())
+			result.ServerID = new(server)
 		}
 		slog.InfoContext(ctx, "speedtest finished running")
 
