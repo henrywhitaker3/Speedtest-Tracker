@@ -1,3 +1,18 @@
+## [2.10.3](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.2..v2.10.3) - 2026-12-13
+
+### 🐛 Bug Fixes
+
+- *(auth)* Don't write multiple responses to echo - ([bdb7c32](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/bdb7c32fbf090b21a296b8b20a01ab513211ba05))
+- Store server id for failed runs - ([cbd145b](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/cbd145b1e49fb5867b8e72139a741c4211a6bb05))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/italypaleale/francis to v0.4.0 - ([f23a28d](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/f23a28d831432977ea66a016eec2187337134206))
+- *(deps)* Update windowframe to v2.7.7 - ([256459b](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/256459b03b054c2e4804f245ad9e61ac2ff9de5b))
+
+### ⚙️ Miscellaneous Tasks
+
+- Log selected server id - ([2a484d7](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/2a484d70ddbe91dfb0e22fd6f75e645977c38483))
 ## [2.10.2](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.1..v2.10.2) - 2026-12-12
 
 ### 📦 Dependencies
