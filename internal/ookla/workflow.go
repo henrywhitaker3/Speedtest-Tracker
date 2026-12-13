@@ -126,6 +126,8 @@ func pickServer(runner testRunner, repo workflowRepo) workflow.RunFunc {
 			_ = repo.Update(ctx, &result)
 		}
 
+		slog.DebugContext(ctx, "picked server", "server", server)
+
 		return server, err
 	}
 }
