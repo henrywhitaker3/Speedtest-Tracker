@@ -29,6 +29,9 @@ func TestCallbackInvokesAuthenticateForCookieSession(t *testing.T) {
 	)
 	require.Equalf(t, nil, err, "Handler() error = %v", err)
 	assert.Nilf(t, got, "Handler() result = %#v, want nil", got)
+	response, err := echo.UnwrapResponse(ctx.Response())
+	require.NoError(t, err)
+	assert.False(t, response.Committed)
 	assert.Equal(t, "https://speedtest.example/", ctx.Response().Header().Get(echo.HeaderLocation))
 	assert.Equalf(
 		t,

@@ -59,9 +59,7 @@ func (c *callbackHandler) Handler() handlers.Handler[CallbackRequest, any] {
 			return nil, fmt.Errorf("authenticate session: %w", err)
 		}
 
-		if err := ctx.Redirect(http.StatusSeeOther, c.successRedirectURL); err != nil {
-			return nil, fmt.Errorf("redirect to dashboard: %w", err)
-		}
+		ctx.Response().Header().Set(echo.HeaderLocation, c.successRedirectURL)
 		return nil, nil
 	}
 }

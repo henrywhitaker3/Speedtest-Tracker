@@ -38,9 +38,7 @@ func (l *loginHandler) Handler() handlers.Handler[any, any] {
 			return nil, fmt.Errorf("decode login response: redirect URL is required")
 		}
 
-		if err := c.Redirect(http.StatusFound, response.RedirectURL); err != nil {
-			return nil, fmt.Errorf("redirect to OIDC issuer: %w", err)
-		}
+		c.Response().Header().Set(echo.HeaderLocation, response.RedirectURL)
 		return nil, nil
 	}
 }
@@ -54,7 +52,7 @@ func (l *loginHandler) Metadata() handlers.Metadata {
 		Name:         "Auth login",
 		Tag:          "Auth",
 		Path:         "/v1/auth/login",
-		Code:         http.StatusOK,
+		Code:         http.StatusFound,
 		Method:       http.MethodGet,
 		GenerateSpec: false,
 	}
