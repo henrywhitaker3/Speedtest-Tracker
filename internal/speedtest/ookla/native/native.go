@@ -169,7 +169,7 @@ func runTest(
 		return int(duration.Milliseconds())
 	}
 	millis := func(duration time.Duration) float64 { return float64(duration) / float64(time.Millisecond) }
-	return results.SpeedtestOutput{
+	out := results.SpeedtestOutput{
 		Provider:  new("ookla-native"),
 		Type:      "result",
 		Timestamp: time.Now().UTC(),
@@ -189,10 +189,6 @@ func runTest(
 			Bytes:     int(client.GetTotalUpload()),
 			Elapsed:   elapsed(server.TestDuration.Upload),
 		},
-		Isp: &user.Isp,
-		Interface: &results.Interface{
-			ExternalIP: user.IP,
-		},
 		Server: &results.Server{
 			ID:       parsed.ID,
 			Host:     parsed.Host,
@@ -202,5 +198,8 @@ func runTest(
 			Country:  parsed.Country,
 		},
 		Result: nil,
-	}, nil
+	}
+	populateInterface(user, &out)
+
+	return out, nil
 }
