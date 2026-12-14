@@ -59,6 +59,14 @@
       </div>
       <div>
         <dt class="text-muted text-sm">
+          Provider
+        </dt>
+        <dd class="mt-1 font-medium">
+          {{ props.result.raw?.provider ?? (props.result.complete ? 'ookla-cli' : '-') }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted text-sm">
           Ookla Result URL
         </dt>
         <dd class="mt-1 font-medium break-all">
@@ -74,14 +82,6 @@
           <p v-else>
             -
           </p>
-        </dd>
-      </div>
-      <div>
-        <dt class="text-muted text-sm">
-          Result ID
-        </dt>
-        <dd class="mt-1 font-mono text-sm break-all">
-          {{ props.result.id }}
         </dd>
       </div>
     </dl>

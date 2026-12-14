@@ -96,8 +96,8 @@ export type ConfigNotifications = Array<ConfigNotification>;
 export type ConfigWeatherResponse = {
     enabled?: boolean;
     historical?: ConfigHistoricalWeatherResponse;
-    latitude?: number;
-    longitude?: number;
+    latitude?: number | null;
+    longitude?: number | null;
     provider?: string;
 };
 
@@ -115,15 +115,6 @@ export type GormDeletedAt = {
 
 export type HttpErrorJson = {
     message?: string;
-};
-
-export type OoklaServer = {
-    country?: string;
-    host?: string;
-    id?: number;
-    location?: string;
-    name?: string;
-    port?: number;
 };
 
 export type RestoreLegacyResult = {
@@ -200,6 +191,7 @@ export type ResultsSpeedtestOutput = {
     isp?: string | null;
     packetLoss?: number;
     ping?: ResultsPing;
+    provider?: string | null;
     result?: ResultsOoklaResult;
     server?: ResultsServer;
     timestamp?: string;
@@ -255,6 +247,15 @@ export type SpeedtestResult = {
 
 export type SpeedtestRunResponse = {
     id?: UuidUuid;
+};
+
+export type SpeedtestServer = {
+    country?: string;
+    host?: string;
+    id?: number;
+    location?: string;
+    name?: string;
+    port?: number;
 };
 
 export type SpeedtestWorkflowStatus = {
@@ -566,7 +567,7 @@ export type ListServersResponses = {
     /**
      * OK
      */
-    200: Array<OoklaServer>;
+    200: Array<SpeedtestServer>;
 };
 
 export type ListServersResponse = ListServersResponses[keyof ListServersResponses];

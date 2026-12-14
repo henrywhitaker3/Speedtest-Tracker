@@ -157,6 +157,7 @@ func runTest(
 	}
 	millis := func(duration time.Duration) float64 { return float64(duration) / float64(time.Millisecond) }
 	return results.SpeedtestOutput{
+		Provider:  new("ookla-native"),
 		Type:      "result",
 		Timestamp: time.Now().UTC(),
 		Ping: results.Ping{

@@ -51,6 +51,7 @@ type OoklaResult struct {
 
 // SpeedtestOutput is the raw output from the speedtest-cli
 type SpeedtestOutput struct {
+	Provider   *string      `json:"provider,omitempty"`
 	Type       string       `json:"type"`
 	Timestamp  time.Time    `json:"timestamp"`
 	Ping       Ping         `json:"ping"`

@@ -90,6 +90,8 @@ func (o *ooklaCaller) RunTest(ctx context.Context, server int) (results.Speedtes
 	}
 	slog.DebugContext(ctx, "got parsed speedtest output", "output", output)
 
+	output.Provider = new("ookla-cli")
+
 	return output, nil
 }
 
