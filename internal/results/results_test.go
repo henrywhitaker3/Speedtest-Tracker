@@ -184,6 +184,36 @@ func TestRepositoryTimeseriesQueriesResults(t *testing.T) {
 	assert.False(t, incomplete.Complete)
 }
 
+func TestRepositoryTimeseriesFiltersPeriod(t *testing.T) {
+	repo := testRepository(t)
+	ctx := t.Context()
+	old, err := repo.Create(ctx)
+	require.NoError(t, err)
+	recent, err := repo.Create(ctx)
+	require.NoError(t, err)
+	for _, result := range []*Result{old, recent} {
+		result.Complete = true
+		require.NoError(t, repo.Update(ctx, result))
+	}
+	require.NoError(
+		t,
+		repo.db.Model(&Result{}).
+			Where("id = ?", old.ID).
+			Update("created_at", time.Now().Add(-48*time.Hour)).
+			Error,
+	)
+
+	limited, err := repo.Timeseries(ctx, 24*time.Hour)
+	require.NoError(t, err)
+	require.Len(t, limited, 1)
+	assert.Equal(t, recent.ID, limited[0].ID)
+	all, err := repo.Timeseries(ctx, -time.Second)
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	assert.Equal(t, old.ID, all[0].ID)
+	assert.Equal(t, recent.ID, all[1].ID)
+}
+
 func TestRepositoryForgetDeletesExpiredResults(t *testing.T) {
 	repo := testRepository(t)
 	ctx := context.Background()

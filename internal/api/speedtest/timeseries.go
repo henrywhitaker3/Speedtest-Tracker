@@ -13,6 +13,8 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+const maxTimeseriesPoints = 1000
+
 type timeseriesRepo interface {
 	Timeseries(context.Context, time.Duration) ([]results.Stat, error)
 }
@@ -39,8 +41,20 @@ func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []resu
 			return nil, httperrors.Stack(err)
 		}
 
+		stats = sampleTimeseries(stats, maxTimeseriesPoints)
 		return &stats, nil
 	}
+}
+
+func sampleTimeseries(stats []results.Stat, limit int) []results.Stat {
+	if len(stats) <= limit {
+		return stats
+	}
+	sampled := make([]results.Stat, limit)
+	for i := range sampled {
+		sampled[i] = stats[i*(len(stats)-1)/(limit-1)]
+	}
+	return sampled
 }
 
 func (t *timeseriesHandler) Middleware() []echo.MiddlewareFunc {

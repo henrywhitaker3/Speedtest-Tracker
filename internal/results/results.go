@@ -126,12 +126,16 @@ type Stat struct {
 }
 
 func (r *Repository) Timeseries(ctx context.Context, period time.Duration) ([]Stat, error) {
-	stats, err := gorm.G[Result](r.db).
+	builder := gorm.G[Result](r.db).
 		Select("id, ping, download, upload, created_at").
-		Preload("Weather", nil).
-		Where("created_at >= ?", time.Now().Add(-period)).
-		Where("created_at <= ?", time.Now()).
-		Where("complete = true").
+		Preload("Weather", nil)
+	if period > 0 {
+		now := time.Now()
+		builder = builder.
+			Where("created_at >= ?", now.Add(-period)).
+			Where("created_at <= ?", now)
+	}
+	stats, err := builder.Where("complete = true").
 		Order("created_at ASC").
 		Find(ctx)
 	if err != nil {

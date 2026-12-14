@@ -233,7 +233,8 @@ func registerRoutes(
 
 func registerValidators(h *http.HTTP) {
 	validTimeseriesPeriods := []time.Duration{
-		0, // Allows for empty default
+		-1 * time.Second, // All time
+		0,                // Allows for empty default
 		time.Hour * 24,
 		time.Hour * 24 * 7,
 		time.Hour * 24 * 30,

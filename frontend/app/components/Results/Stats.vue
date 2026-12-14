@@ -43,6 +43,10 @@ const rangeDurations = {
 } as const
 
 const timeDomain = computed(() => {
+  if (period.value === '-1s') {
+    return undefined
+  }
+
   const rangeEnd = fetchedAt.value.getTime()
   return [new Date(rangeEnd - rangeDurations[period.value]), new Date(rangeEnd)] as const
 })

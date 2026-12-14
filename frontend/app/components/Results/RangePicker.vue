@@ -27,6 +27,7 @@ const showWeather = defineModel<boolean>('showWeather', { required: true })
 const ranges = [
   { label: '24 hours', value: '24h' },
   { label: '7 days', value: '7d' },
-  { label: '30 days', value: '30d' }
+  { label: '30 days', value: '30d' },
+  { label: 'All Time', value: '-1s' }
 ]
 </script>
