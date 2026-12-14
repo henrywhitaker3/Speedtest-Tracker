@@ -1,3 +1,10 @@
+## [2.11.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.0..v2.11.1) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(native)* Populate native interafce output - ([a5f8878](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/a5f88785f73513764c5381c7b9b1c0405bcfe9d1))
+- *(ui)* Use provider links for both config and results pages - ([779ff30](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/779ff303b0bcaa8a45679a76861afa121bef7d36))
+- Show configured provider in the settings - ([e3a0916](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/e3a0916e82f7478d8d045d4e35797eca7a5dd690))
 ## [2.11.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.3..v2.11.0) - 2026-12-14
 
 ### 🚀 Features
