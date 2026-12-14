@@ -3,6 +3,8 @@ package config
 import (
 	"testing"
 
+	"github.com/swaggest/jsonschema-go"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -237,4 +239,13 @@ func TestItParsesServerIDs(t *testing.T) {
 			require.Equal(t, c.expected, conf.Server)
 		})
 	}
+}
+
+func TestProviderJSONSchema(t *testing.T) {
+	reflector := jsonschema.Reflector{}
+	schema, err := reflector.Reflect(Provider(""))
+	require.NoError(t, err)
+	data, err := schema.MarshalJSON()
+	require.NoError(t, err)
+	require.JSONEq(t, `{"type":"string","enum":["ookla-cli","ookla-native"]}`, string(data))
 }

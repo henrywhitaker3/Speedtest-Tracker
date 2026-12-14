@@ -34,6 +34,7 @@ type WeatherResponse struct {
 
 type ConfigResponse struct {
 	Auth     AuthResponse    `json:"auth"`
+	Provider config.Provider `json:"provider"`
 	Schedule string          `json:"schedule"`
 	ServerID []int           `json:"server_id"`
 	Weather  WeatherResponse `json:"weather"`
@@ -46,6 +47,7 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 				Enabled:    h.conf.Auth.Enabled,
 				AdminGroup: h.conf.Auth.AdminGroup,
 			},
+			Provider: h.conf.Provider,
 			Schedule: h.conf.Schedule,
 			ServerID: h.conf.Server,
 			Weather: WeatherResponse{

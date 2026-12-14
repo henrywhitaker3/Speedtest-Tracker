@@ -60,6 +60,7 @@ export type ConfigAuthResponse = {
 
 export type ConfigConfigResponse = {
     auth?: ConfigAuthResponse;
+    provider?: ConfigProvider;
     schedule?: string;
     server_id?: Array<number> | null;
     weather?: ConfigWeatherResponse;
@@ -92,6 +93,8 @@ export type ConfigNotificationKind = 'healthcheck' | 'webhook';
 export type ConfigNotificationPhase = 'pre-run' | 'post-run';
 
 export type ConfigNotifications = Array<ConfigNotification>;
+
+export type ConfigProvider = 'ookla-cli' | 'ookla-native';
 
 export type ConfigWeatherResponse = {
     enabled?: boolean;

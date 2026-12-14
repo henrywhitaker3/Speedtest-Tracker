@@ -97,12 +97,12 @@ const (
 )
 
 func (p Provider) JSONSchema() (jsonschema.Schema, error) {
-	reflector := jsonschema.Reflector{}
-	out := []string{}
-	for _, p := range validProviders {
-		out = append(out, string(p))
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	for _, provider := range validProviders {
+		schema.Enum = append(schema.Enum, string(provider))
 	}
-	return reflector.Reflect(out)
+	return schema, nil
 }
 
 type Config struct {

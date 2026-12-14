@@ -17,6 +17,21 @@
       </div>
       <div>
         <dt class="text-muted text-sm">
+          Provider
+        </dt>
+        <dd class="mt-1 font-medium">
+          <NuxtLink
+            :to="provider.url"
+            rel="noopener noreferrer"
+            target="_blank"
+            class="hover:text-primary inline-flex cursor-pointer items-center text-green-400 dark:text-green-600"
+          >
+            {{ provider.label }}
+          </NuxtLink>
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted text-sm">
           Server ID
         </dt>
         <dd class="mt-1 font-medium">
@@ -103,5 +118,22 @@ const configStore = useConfigStore()
 const serverIds = computed(() => {
   const serverIds = configStore.config?.server_id
   return serverIds?.length ? serverIds.join(', ') : '-'
+})
+
+const provider = computed(() => {
+  const provider = configStore.config?.provider ?? 'ookla-cli'
+  switch (provider) {
+    case 'ookla-native':
+      return {
+        label: 'Ookla Native',
+        url: 'https://github.com/showwin/speedtest-go'
+      }
+    case 'ookla-cli':
+    default:
+      return {
+        label: 'Ookla CLI',
+        url: 'https://www.speedtest.net/apps/cli'
+      }
+  }
 })
 </script>
