@@ -12,7 +12,7 @@ Speedtest Tracker reads configuration from environment variables. When running t
 | `APP_UI_DIR` | `ui` | Directory containing the built frontend. The container image provides it at `/ui`. |
 | `LOG_LEVEL` | application default | Logging verbosity. |
 
-The Speedtest binary receives Ookla's EULA and GDPR flags when it runs. `ACCEPT_EULA=true` is still required as this application's explicit startup acknowledgement.
+`ACCEPT_EULA=true` is required for both speedtest providers. The CLI provider also passes Ookla's EULA and GDPR acceptance flags to the binary when running a test.
 
 ## Database and runtime
 
@@ -27,9 +27,22 @@ The Speedtest binary receives Ookla's EULA and GDPR flags when it runs. `ACCEPT_
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `PROVIDER` | `ookla-cli` | Speedtest provider: `ookla-cli` or `ookla-native`. See [Speedtest providers](#speedtest-providers). |
 | `TEST_SCHEDULE` | `5 */2 * * *` | Cron expression for scheduled tests: by default, five minutes past every second hour. |
 | `TEST_SERVER` | unset | Optional comma-separated Ookla server IDs. One is selected at random for each speedtest. When unset, a nearby server is selected at random from Ookla's server list. |
 | `RETENTION_DAYS` | `0` (disabled) | Retention duration for results. Expired results are permanently deleted hourly. Use a Go-style duration such as `90d`; `0` disables cleanup. |
+
+## Speedtest providers
+
+Both providers use Ookla servers and support scheduled and on-demand tests. Set `PROVIDER` in the application's environment and restart the application to change providers. For example:
+
+```dotenv
+PROVIDER=ookla-native
+ACCEPT_EULA=true
+```
+
+- `ookla-cli` (default) downloads Ookla's Speedtest CLI when the application starts and runs it for tests. Startup requires access to Ookla's download server, and the downloaded executable must be runnable from `/tmp`. The CLI download supports macOS and Linux on 386, amd64, arm, and arm64; macOS uses the universal binary.
+- `ookla-native` uses the [speedtest-go](https://github.com/showwin/speedtest-go) Go library and does not download or execute the Ookla CLI. It looks up server and client information and runs ping, download, and upload tests directly.
 
 ## Weather
 
