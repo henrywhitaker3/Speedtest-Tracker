@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
@@ -151,7 +152,7 @@ func ensureBinary(ctx context.Context, version string) error {
 	defer cancel()
 	req = req.WithContext(ctx)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpclient.DefaultClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("download binary: %w", err)
 	}

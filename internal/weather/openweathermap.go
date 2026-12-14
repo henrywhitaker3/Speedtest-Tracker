@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 )
 
 const (
@@ -44,7 +46,7 @@ func (o openWeatherMap) Get(ctx context.Context) (*WeatherData, error) {
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpclient.DefaultClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}

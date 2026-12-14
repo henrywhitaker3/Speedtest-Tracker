@@ -15,6 +15,7 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
@@ -135,6 +136,7 @@ func Bootstrap(
 	if conf.Auth.Enabled {
 		pctx, cancel := context.WithTimeout(ctx, time.Second*30)
 		defer cancel()
+		pctx = oidc.ClientContext(pctx, httpclient.DefaultClient)
 		provider, err := oidc.NewProvider(pctx, conf.Auth.IssuerURL)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("build oidc provider: %w", err)

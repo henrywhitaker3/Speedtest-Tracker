@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 )
 
 type apiFreaks struct {
@@ -46,7 +48,10 @@ func (a apiFreaks) Get(ctx context.Context, t time.Time) (*WeatherData, error) {
 	if val, ok := a.store.get(t); ok {
 		return val, nil
 	}
-	return nil, fmt.Errorf("historical weather unavailable for %s", normalisedTime(t).Format(time.RFC3339))
+	return nil, fmt.Errorf(
+		"historical weather unavailable for %s",
+		normalisedTime(t).Format(time.RFC3339),
+	)
 }
 
 func (a apiFreaks) loadDailyData(ctx context.Context, t time.Time) error {
@@ -67,7 +72,7 @@ func (a apiFreaks) loadDailyData(ctx context.Context, t time.Time) error {
 	if err != nil {
 		return fmt.Errorf("build request: %w", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpclient.DefaultClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("do request: %w", err)
 	}
@@ -83,7 +88,10 @@ func (a apiFreaks) loadDailyData(ctx context.Context, t time.Time) error {
 			Message string `json:"message"`
 		}
 		if resp.StatusCode == http.StatusBadRequest && json.Unmarshal(body, &apiError) == nil &&
-			strings.Contains(strings.ToLower(apiError.Message), "minutely api request limit exceeded") {
+			strings.Contains(
+				strings.ToLower(apiError.Message),
+				"minutely api request limit exceeded",
+			) {
 			return &ThrottledError{RetryAfter: time.Minute}
 		}
 		return fmt.Errorf("got status code %d: %s", resp.StatusCode, string(body))

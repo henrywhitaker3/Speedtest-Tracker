@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	native "github.com/showwin/speedtest-go/speedtest"
@@ -25,8 +26,20 @@ type serverClient interface {
 	FetchServerListContext(context.Context) (native.Servers, error)
 }
 
+func nativeClient(opts ...native.Option) *native.Speedtest {
+	client := &native.Speedtest{
+		Manager: native.NewDataManager(),
+	}
+	native.WithDoer(httpclient.NewClient())(client)
+	client.NewUserConfig(&native.UserConfig{UserAgent: native.DefaultUserAgent})
+	for _, opt := range opts {
+		opt(client)
+	}
+	return client
+}
+
 func (n *Native) ListServers(ctx context.Context) (speedtest.ServerEnvelope, error) {
-	return listServers(ctx, native.New())
+	return listServers(ctx, nativeClient())
 }
 
 func listServers(ctx context.Context, client serverClient) (speedtest.ServerEnvelope, error) {
@@ -108,7 +121,7 @@ type testClient interface {
 func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutput, error) {
 	return runTest(
 		ctx,
-		native.New(
+		nativeClient(
 			native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}),
 		),
 		server,

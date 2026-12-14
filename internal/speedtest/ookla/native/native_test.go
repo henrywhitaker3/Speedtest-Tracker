@@ -257,3 +257,11 @@ func TestRunTestStopsWhenPingFails(t *testing.T) {
 	assert.Nil(t, client.server.TestDuration.Download)
 	assert.Nil(t, client.server.TestDuration.Upload)
 }
+
+func TestNativeClientDoesNotChangeDefaultTransport(t *testing.T) {
+	transport := http.DefaultClient.Transport
+	nativeClient()
+	assert.Same(t, transport, http.DefaultClient.Transport)
+	nativeClient(native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}))
+	assert.Same(t, transport, http.DefaultClient.Transport)
+}
