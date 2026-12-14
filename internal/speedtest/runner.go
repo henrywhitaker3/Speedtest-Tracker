@@ -160,6 +160,11 @@ func (o *Runner) Run(ctx context.Context, server int, result *results.Result) er
 		return err
 	}
 
+	if output.Server == nil {
+		speedtestErrors.Inc()
+		return fmt.Errorf("speedtest result missing server")
+	}
+
 	labels := []string{fmt.Sprint(output.Server.ID)}
 	speedtestsRun.WithLabelValues(labels...).Inc()
 	speedtestDurationSeconds.WithLabelValues(labels...).
@@ -176,7 +181,10 @@ func (o *Runner) Run(ctx context.Context, server int, result *results.Result) er
 	result.ServerID = new(output.Server.ID)
 	result.ServerName = new(output.Server.Name)
 	result.ServerHost = new(fmt.Sprintf("%s:%d", output.Server.Host, output.Server.Port))
-	result.URL = new(output.Result.URL)
+	result.URL = nil
+	if output.Result != nil {
+		result.URL = new(output.Result.URL)
+	}
 	result.Complete = true
 	result.Raw = new(datatypes.NewJSONType(output))
 

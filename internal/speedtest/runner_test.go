@@ -126,6 +126,30 @@ func TestRunUpdatesResult(t *testing.T) {
 	assert.Equal(t, output, result.Raw.Data())
 }
 
+func TestRunWithoutResultURL(t *testing.T) {
+	output := speedtestOutput(10)
+	output.Result = nil
+	runner := &Runner{caller: &callerStub{speedtestOutput: output}}
+	result := &results.Result{URL: new("old URL")}
+
+	require.NoError(t, runner.Run(t.Context(), output.Server.ID, result))
+	assert.Nil(t, result.URL)
+	assert.True(t, result.Complete)
+	require.NotNil(t, result.Raw)
+	assert.Equal(t, output, result.Raw.Data())
+}
+
+func TestRunRejectsMissingServer(t *testing.T) {
+	output := speedtestOutput(10)
+	output.Server = nil
+	runner := &Runner{caller: &callerStub{speedtestOutput: output}}
+	result := &results.Result{}
+
+	err := runner.Run(t.Context(), 10, result)
+	require.ErrorContains(t, err, "missing server")
+	assert.False(t, result.Complete)
+}
+
 func TestRunUpdatesPrometheusMetrics(t *testing.T) {
 	output := speedtestOutput(987654321)
 	ookla := &Runner{caller: &callerStub{speedtestOutput: output}}

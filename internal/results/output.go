@@ -19,10 +19,10 @@ type Latency struct {
 }
 
 type Measurement struct {
-	Bandwidth int     `json:"bandwidth"`
-	Bytes     int     `json:"bytes"`
-	Elapsed   int     `json:"elapsed"`
-	Latency   Latency `json:"latency"`
+	Bandwidth int      `json:"bandwidth"`
+	Bytes     int      `json:"bytes"`
+	Elapsed   int      `json:"elapsed"`
+	Latency   *Latency `json:"latency"`
 }
 
 type Interface struct {
