@@ -63,7 +63,7 @@
 
         <div
           v-else
-          class="min-h-0 flex-1"
+          class="min-h-0 flex-1 overflow-auto"
         >
           <UTable
             :columns="columns"
