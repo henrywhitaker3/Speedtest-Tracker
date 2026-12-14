@@ -1,3 +1,29 @@
+## [2.11.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.3..v2.11.0) - 2026-12-14
+
+### 🚀 Features
+
+- Add native library server lister - ([9b7f244](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/9b7f244d6b77dae0b4f45319c954c7bdb2b060dd))
+- Added native test runner - ([50c14ec](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/50c14ec24a1c4c8a2f19b0565e8326c7399a764e))
+
+### 🐛 Bug Fixes
+
+- *(ui)* Stop importing old OoklaServer type - ([39b11e3](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/39b11e35a9878b6b722a1eaa5b10050260df8dd2))
+- Use tcp mode for native provider ping tests - ([33d1aca](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/33d1aca0060f6fcb93147f111950dfd15d341e8f))
+- Store provider type in the raw output - ([3525fb6](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/3525fb6665c56ff89338134da99d160cf7ce1a15))
+- Use own http client elsewhere as native library mutates stdlib default transport - ([0f81163](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/0f811637c55d28ef882a551c026c536e9336673d))
+- Don't show false provider for failed tests - ([07b9b1b](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/07b9b1b5437f8aaf1f2e994d135132f7ac25f414))
+
+### 🚜 Refactor
+
+- Move ookla package to speedtest to allow for alternative providers - ([7439ce8](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/7439ce8b752512106252315741e3dd9c04b9d840))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/go-telegram/bot to v1.32.0 - ([9a8b068](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/9a8b06828269f9f6b957e268fb6faa3401f80bd6))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(docs)* Add info about choosing alternative providers - ([f6c915a](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/f6c915a267dfcc498232ca8c3f7cab4616d62a49))
 ## [2.10.3](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.10.2..v2.10.3) - 2026-12-13
 
 ### 🐛 Bug Fixes
