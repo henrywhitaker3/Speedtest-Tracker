@@ -19,10 +19,10 @@ type Latency struct {
 }
 
 type Measurement struct {
-	Bandwidth int     `json:"bandwidth"`
-	Bytes     int     `json:"bytes"`
-	Elapsed   int     `json:"elapsed"`
-	Latency   Latency `json:"latency"`
+	Bandwidth int      `json:"bandwidth"`
+	Bytes     int      `json:"bytes"`
+	Elapsed   int      `json:"elapsed"`
+	Latency   *Latency `json:"latency"`
 }
 
 type Interface struct {
@@ -51,6 +51,7 @@ type OoklaResult struct {
 
 // SpeedtestOutput is the raw output from the speedtest-cli
 type SpeedtestOutput struct {
+	Provider   *string      `json:"provider,omitempty"`
 	Type       string       `json:"type"`
 	Timestamp  time.Time    `json:"timestamp"`
 	Ping       Ping         `json:"ping"`

@@ -7,9 +7,9 @@
 [![commit_freq](https://img.shields.io/github/commit-activity/m/henrywhitaker3/Speedtest-Tracker?style=flat-square?branch=v2)](https://github.com/henrywhitaker3/Speedtest-Tracker/commits)
 [![license](https://img.shields.io/github/license/henrywhitaker3/Speedtest-Tracker?style=flat-square?branch=v2)](https://github.com/henrywhitaker3/Speedtest-Tracker/blob/v2/LICENSE)
 
-Speedtest Tracker runs scheduled [Ookla Speedtest CLI](https://www.speedtest.net/apps/cli) checks, stores the results, and presents them in a web UI. Version 2 is a Go service with a Nuxt frontend; it is a rewrite of the previous Laravel/React application.
+Speedtest Tracker runs scheduled speed tests using Ookla servers, stores the results, and presents them in a web UI. Choose between the [Ookla Speedtest CLI](https://www.speedtest.net/apps/cli) and a native Go provider. Version 2 is a Go service with a Nuxt frontend; it is a rewrite of the previous Laravel/React application.
 
-> Ookla's EULA and privacy agreement must be accepted before the application will start.
+> Ookla's EULA and privacy agreement must be accepted before the application will start, whichever provider is selected.
 
 <img width="45.5%" alt="homepage screenshot" src="https://github.com/user-attachments/assets/9d50880b-152e-4317-9cb4-c9adf4b78e9d" />
 <img width="48%" alt="test result screenshot" src="https://github.com/user-attachments/assets/f66391eb-4fd6-4ea2-af08-b701f4a575b2" />
@@ -19,6 +19,7 @@ Speedtest Tracker runs scheduled [Ookla Speedtest CLI](https://www.speedtest.net
 ## Features
 
 - Scheduled speed tests using a cron expression, plus on-demand runs from the UI or API.
+- Ookla CLI and native Go speedtest providers.
 - A static Nuxt web UI served by the Go application.
 - SQLite and PostgresSQL database support
 - Paginated results, latest-result, and time-series API endpoints.
@@ -83,6 +84,8 @@ The repository's `docker-compose.yaml` starts PostgreSQL and Jaeger too; it is i
 ## Configuration
 
 Configuration is read from environment variables (and a local `.env` file when running the binary directly). See the full [configuration reference](docs/CONFIGURATION.md), including [weather setup and historical backfill](docs/CONFIGURATION.md#weather), result retention, scheduled tests, notifications, and observability.
+
+The default provider is `ookla-cli`. Set `PROVIDER=ookla-native` to use the native Go implementation. See [speedtest providers](docs/CONFIGURATION.md#speedtest-providers) for setup details.
 
 For optional OpenID Connect authentication setup, see [Authentication](docs/AUTH.md).
 

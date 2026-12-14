@@ -1,4 +1,4 @@
-package ookla
+package speedtest
 
 import (
 	"context"
@@ -65,11 +65,11 @@ func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 }
 
 type serverListerState struct {
-	Envelope *serverEnvelope
+	Envelope *ServerEnvelope
 }
 
 type lister interface {
-	listServers(ctx context.Context) (serverEnvelope, error)
+	ListServers(ctx context.Context) (ServerEnvelope, error)
 }
 
 type serverListerActor struct {
@@ -107,7 +107,7 @@ func (s *serverListerActor) invokeListServers(ctx context.Context) ([]Server, er
 		}
 	}
 
-	envelope, err := s.lister.listServers(ctx)
+	envelope, err := s.lister.ListServers(ctx)
 	if err != nil {
 		return nil, err
 	}

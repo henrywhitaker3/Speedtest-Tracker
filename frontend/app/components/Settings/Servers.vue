@@ -78,15 +78,15 @@
 </template>
 
 <script lang="ts" setup>
-import { listServers, type OoklaServer } from '~/client'
+import { listServers, type SpeedtestServer } from '~/client'
 import type { TableColumn } from '@nuxt/ui'
 
 const open = ref(false)
 const isLoading = ref(false)
 const error = ref<string>()
-const servers = ref<OoklaServer[]>([])
+const servers = ref<SpeedtestServer[]>([])
 
-const columns: TableColumn<OoklaServer>[] = [
+const columns: TableColumn<SpeedtestServer>[] = [
   {
     accessorKey: 'id',
     header: 'ID'

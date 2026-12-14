@@ -11,6 +11,7 @@ import (
 	"github.com/henrywhitaker3/windowframe/v2/duration"
 	"github.com/henrywhitaker3/windowframe/v2/log"
 	"github.com/joho/godotenv"
+	"github.com/swaggest/jsonschema-go"
 )
 
 type App struct {
@@ -84,6 +85,26 @@ func (w Weather) validate() error {
 	return nil
 }
 
+type Provider string
+
+var (
+	validProviders = []Provider{OoklaCLIProvider, OoklaNativeProvider}
+)
+
+const (
+	OoklaCLIProvider    Provider = "ookla-cli"
+	OoklaNativeProvider Provider = "ookla-native"
+)
+
+func (p Provider) JSONSchema() (jsonschema.Schema, error) {
+	reflector := jsonschema.Reflector{}
+	out := []string{}
+	for _, p := range validProviders {
+		out = append(out, string(p))
+	}
+	return reflector.Reflect(out)
+}
+
 type Config struct {
 	App App `env:",prefix=APP_"`
 
@@ -103,6 +124,8 @@ type Config struct {
 	Notifications Notifications
 
 	Weather Weather `env:",prefix=WEATHER_"`
+
+	Provider Provider `env:"PROVIDER,default=ookla-cli"`
 }
 
 func Load() (*Config, error) {
@@ -142,6 +165,9 @@ func Load() (*Config, error) {
 	}
 	if err := conf.Weather.validate(); err != nil {
 		return nil, fmt.Errorf("invalid weather config: %w", err)
+	}
+	if !slices.Contains(validProviders, conf.Provider) {
+		return nil, fmt.Errorf("invalid provider %s", string(conf.Provider))
 	}
 
 	return &conf, nil

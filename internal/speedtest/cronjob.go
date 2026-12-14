@@ -1,4 +1,4 @@
-package ookla
+package speedtest
 
 import (
 	"context"

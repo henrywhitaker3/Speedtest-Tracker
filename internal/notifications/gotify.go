@@ -3,7 +3,6 @@ package notifications
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"net/url"
 
 	"github.com/gotify/go-api-client/v2/auth"
@@ -11,6 +10,7 @@ import (
 	"github.com/gotify/go-api-client/v2/gotify"
 	"github.com/gotify/go-api-client/v2/models"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/units"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 )
 
@@ -31,7 +31,7 @@ func sendGotify(
 	}
 
 	params := message.NewCreateMessageParamsWithContext(ctx).WithBody(payload)
-	if _, err := gotify.NewClient(gotifyURL, http.DefaultClient).Message.CreateMessage(
+	if _, err := gotify.NewClient(gotifyURL, httpclient.DefaultClient).Message.CreateMessage(
 		params,
 		auth.TokenAuth(token),
 	); err != nil {

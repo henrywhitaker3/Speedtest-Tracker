@@ -14,8 +14,8 @@ import (
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
+	speedtestactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
 	"github.com/italypaleale/francis/actor"
 	"github.com/italypaleale/francis/builtin/workflow"
@@ -119,7 +119,7 @@ func TestRunHandler(t *testing.T) {
 				)
 			}
 			if tt.wantStart {
-				input, ok := workflow.input.(ookla.RunWorkflow)
+				input, ok := workflow.input.(speedtestactor.RunWorkflow)
 				if !ok || input.Result.ID != result.ID {
 					assert.Failf(
 						t,

@@ -1,19 +1,11 @@
-// Package ookla
-package ookla
+// Package speedtest
+package speedtest
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"math/rand"
-	"net/http"
-	"os"
-	"path"
-	"path/filepath"
-	"runtime"
 	"time"
 
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
@@ -73,34 +65,35 @@ func init() {
 	prometheus.MustRegister(speedtestPingMilliseconds)
 }
 
-type Ookla struct {
+type Provider interface {
+	caller
+	lister
+}
+
+type Runner struct {
 	caller caller
 	client francis.Invoker
 	server []int
 }
 
 type caller interface {
-	runTest(ctx context.Context, server int) (results.SpeedtestOutput, error)
+	RunTest(ctx context.Context, server int) (results.SpeedtestOutput, error)
 }
 
 func New(
 	ctx context.Context,
-	version string,
 	serverID []int,
 	c caller,
 	client francis.Invoker,
-) (*Ookla, error) {
-	if err := ensureBinary(ctx, version); err != nil {
-		return nil, err
-	}
-	return &Ookla{
+) *Runner {
+	return &Runner{
 		server: serverID,
 		client: client,
 		caller: c,
-	}, nil
+	}
 }
 
-type serverEnvelope struct {
+type ServerEnvelope struct {
 	Type      string    `json:"type"`
 	Timestamp time.Time `json:"timestamp"`
 	Servers   []Server  `json:"servers"`
@@ -115,7 +108,7 @@ type Server struct {
 	Country  string `json:"country"`
 }
 
-func (o *Ookla) PickServer(ctx context.Context) (int, error) {
+func (o *Runner) PickServer(ctx context.Context) (int, error) {
 	if len(o.server) > 0 {
 		return randomSliceValue(o.server)
 	}
@@ -134,7 +127,7 @@ func (o *Ookla) PickServer(ctx context.Context) (int, error) {
 	return pick.ID, nil
 }
 
-func (o *Ookla) ListServers(ctx context.Context) ([]Server, error) {
+func (o *Runner) ListServers(ctx context.Context) ([]Server, error) {
 	data, err := o.client.Invoke(ctx, Actor, actor.SingletonActorID, ListServers, nil)
 	if err != nil {
 		return nil, fmt.Errorf("invoke list servers: %w", err)
@@ -155,15 +148,21 @@ func randomSliceValue[T any](s []T) (T, error) {
 	return s[rand.Intn(len(s))], nil
 }
 
-func (o *Ookla) Run(ctx context.Context, server int, result *results.Result) error {
+func (o *Runner) Run(ctx context.Context, server int, result *results.Result) error {
 	ctx, span := tracing.NewSpan(ctx, "Run speedtest")
 	defer span.End()
 
 	start := time.Now()
 
-	output, err := o.caller.runTest(ctx, server)
+	output, err := o.caller.RunTest(ctx, server)
 	if err != nil {
+		speedtestErrors.Inc()
 		return err
+	}
+
+	if output.Server == nil {
+		speedtestErrors.Inc()
+		return fmt.Errorf("speedtest result missing server")
 	}
 
 	labels := []string{fmt.Sprint(output.Server.ID)}
@@ -182,130 +181,12 @@ func (o *Ookla) Run(ctx context.Context, server int, result *results.Result) err
 	result.ServerID = new(output.Server.ID)
 	result.ServerName = new(output.Server.Name)
 	result.ServerHost = new(fmt.Sprintf("%s:%d", output.Server.Host, output.Server.Port))
-	result.URL = new(output.Result.URL)
+	result.URL = nil
+	if output.Result != nil {
+		result.URL = new(output.Result.URL)
+	}
 	result.Complete = true
 	result.Raw = new(datatypes.NewJSONType(output))
 
 	return nil
-}
-
-const (
-	binaryFile          = "/tmp/speedtest-cli"
-	downloadURLTemplate = "https://install.speedtest.net/app/cli/ookla-speedtest-%s-%s.tgz"
-)
-
-var (
-	agrs = []string{
-		"--format=json",
-		"--accept-license",
-		"--accept-gdpr",
-	}
-	linuxArchitectures = map[string]string{
-		"386":   "i386",
-		"amd64": "x86_64",
-		"arm":   "armhf",
-		"arm64": "aarch64",
-	}
-)
-
-func downloadURL(version string) (string, error) {
-	return downloadURLForPlatform(version, runtime.GOOS, runtime.GOARCH)
-}
-
-func downloadURLForPlatform(version, goos, goarch string) (string, error) {
-	switch goos {
-	case "darwin":
-		return fmt.Sprintf(downloadURLTemplate, version, "macosx-universal"), nil
-	case "linux":
-		architecture, ok := linuxArchitectures[goarch]
-		if !ok {
-			return "", fmt.Errorf("unsupported Linux architecture %q", goarch)
-		}
-		return fmt.Sprintf(downloadURLTemplate, version, "linux-"+architecture), nil
-	default:
-		return "", fmt.Errorf("unsupported operating system %q", goos)
-	}
-}
-
-// EnsureBinary downloads the ookla speedtest cli
-func ensureBinary(ctx context.Context, version string) error {
-	url, err := downloadURL(version)
-	if err != nil {
-		return err
-	}
-
-	slog.InfoContext(ctx, "downloading ookla binary", "url", url)
-
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return fmt.Errorf("build request: %w", err)
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	req = req.WithContext(ctx)
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("download binary: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("got status code %d", resp.StatusCode)
-	}
-
-	if err := extractBinary(resp.Body, binaryFile); err != nil {
-		return fmt.Errorf("extract binary: %w", err)
-	}
-
-	return nil
-}
-
-func extractBinary(archive io.Reader, destination string) error {
-	gzipReader, err := gzip.NewReader(archive)
-	if err != nil {
-		return fmt.Errorf("open gzip stream: %w", err)
-	}
-	defer func() {
-		_ = gzipReader.Close()
-	}()
-
-	tarReader := tar.NewReader(gzipReader)
-	for {
-		header, err := tarReader.Next()
-		if err == io.EOF {
-			return fmt.Errorf("speedtest executable not found")
-		}
-		if err != nil {
-			return fmt.Errorf("read archive: %w", err)
-		}
-		if !header.FileInfo().Mode().IsRegular() || path.Base(header.Name) != "speedtest" {
-			continue
-		}
-
-		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
-			return fmt.Errorf("create binary directory: %w", err)
-		}
-		binary, err := os.OpenFile(destination, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
-		if err != nil {
-			return fmt.Errorf("open binary file: %w", err)
-		}
-		defer func() {
-			_ = binary.Close()
-		}()
-		if _, err := io.Copy(binary, tarReader); err != nil {
-			return fmt.Errorf("write binary: %w", err)
-		}
-		if err := binary.Chmod(0o755); err != nil {
-			return fmt.Errorf("set binary permissions: %w", err)
-		}
-		if err := binary.Close(); err != nil {
-			return fmt.Errorf("close binary file: %w", err)
-		}
-
-		return nil
-	}
 }

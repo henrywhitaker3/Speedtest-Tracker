@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 )
 
@@ -52,7 +53,7 @@ func sendJSON(ctx context.Context, url string, payload any, headers map[string]s
 		req.Header.Set(key, val)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpclient.DefaultClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("do http request: %w", err)
 	}

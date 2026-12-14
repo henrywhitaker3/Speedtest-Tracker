@@ -10,6 +10,7 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"golang.org/x/oauth2"
 )
 
@@ -59,6 +60,7 @@ func (e oidcTokenExchanger) Exchange(
 	ctx context.Context,
 	code, verifier, nonce string,
 ) (OIDCResponse, error) {
+	ctx = oidc.ClientContext(ctx, httpclient.DefaultClient)
 	oauthConfig := oauth2.Config{
 		ClientID:     e.config.ClientID,
 		ClientSecret: string(e.config.ClientSecret),
@@ -145,6 +147,7 @@ func (r oidcTokenRefresher) Refresh(
 	ctx context.Context,
 	current OIDCResponse,
 ) (OIDCResponse, error) {
+	ctx = oidc.ClientContext(ctx, httpclient.DefaultClient)
 	if current.RefreshToken == "" {
 		return OIDCResponse{}, errors.New("no refresh token")
 	}

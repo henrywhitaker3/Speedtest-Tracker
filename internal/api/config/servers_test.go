@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
@@ -15,7 +15,7 @@ import (
 )
 
 func TestListServersHandlerListsServers(t *testing.T) {
-	servers := []ookla.Server{{ID: 1, Name: "Speedtest"}}
+	servers := []speedtest.Server{{ID: 1, Name: "Speedtest"}}
 	invoker := &serverListerInvokerStub{
 		envelope: serverListEnvelope{servers: servers},
 	}
@@ -25,9 +25,9 @@ func TestListServersHandlerListsServers(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, servers, *got)
 	assert.True(t, invoker.called)
-	assert.Equal(t, ookla.Actor, invoker.actorType)
+	assert.Equal(t, speedtest.Actor, invoker.actorType)
 	assert.Equal(t, actor.SingletonActorID, invoker.actorID)
-	assert.Equal(t, ookla.ListServers, invoker.method)
+	assert.Equal(t, speedtest.ListServers, invoker.method)
 	assert.Nil(t, invoker.data)
 }
 
@@ -77,7 +77,7 @@ func (s *serverListerInvokerStub) Invoke(
 }
 
 type serverListEnvelope struct {
-	servers []ookla.Server
+	servers []speedtest.Server
 	err     error
 }
 
@@ -85,7 +85,7 @@ func (e serverListEnvelope) Decode(into any) error {
 	if e.err != nil {
 		return e.err
 	}
-	*into.(*[]ookla.Server) = e.servers
+	*into.(*[]speedtest.Server) = e.servers
 	return nil
 }
 

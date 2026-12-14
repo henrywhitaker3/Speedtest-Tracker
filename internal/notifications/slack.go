@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/units"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/httpclient"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/slack-go/slack"
 )
@@ -20,7 +21,7 @@ func sendSlack(ctx context.Context, url, uiURL string, phase Phase, result resul
 		return fmt.Errorf("unknown phase %d", phase)
 	}
 
-	return slack.PostWebhookContext(ctx, url, msg)
+	return slack.PostWebhookCustomHTTPContext(ctx, url, httpclient.DefaultClient, msg)
 }
 
 func buildSlackPreRun(r results.Result, uiURL string) *slack.WebhookMessage {
