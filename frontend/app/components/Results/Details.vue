@@ -62,7 +62,7 @@
           Provider
         </dt>
         <dd class="mt-1 font-medium">
-          {{ props.result.raw?.provider ?? (props.result.complete ? 'ookla-cli' : '-') }}
+          {{ props.result.raw?.provider ?? (props.result.complete && props.result.error == null ? 'ookla-cli' : '-') }}
         </dd>
       </div>
       <div>
