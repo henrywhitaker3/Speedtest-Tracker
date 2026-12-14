@@ -16,8 +16,9 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
+	ooklacli "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest/ookla/cli"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/henrywhitaker3/windowframe/v2/otel"
@@ -64,11 +65,11 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("init runtime: %w", err)
 	}
 
-	caller := ookla.NewCaller()
-	ooklaCLI, err := ookla.New(ctx, ooklaVersion, conf.Server, caller, host.Service())
+	provider, err := speedtestProvider(ctx, conf.Provider, ooklaVersion)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("init ookla: %w", err)
+		return nil, nil, nil, fmt.Errorf("init provider: %w", err)
 	}
+	tester := speedtest.New(ctx, conf.Server, provider, host.Service())
 
 	resultsRepo := results.NewRepo(db)
 
@@ -114,10 +115,10 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("register weather actors: %w", err)
 	}
 
-	workflow, err := ookla.RegisterActor(ookla.RegisterActorOpts{
+	workflow, err := speedtest.RegisterActor(speedtest.RegisterActorOpts{
 		Host:         host,
-		Runner:       ooklaCLI,
-		Lister:       caller,
+		Runner:       tester,
+		Lister:       provider,
 		WorkflowRepo: resultsRepo,
 		CronjobRepo:  resultsRepo,
 		Schedule:     conf.Schedule,
@@ -153,7 +154,7 @@ func Bootstrap(
 		db,
 		host,
 		workflow,
-		ooklaCLI,
+		provider,
 	)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create api handler: %w", err)
@@ -235,4 +236,17 @@ func hostname(conf config.Runtime) (string, error) {
 		return "", fmt.Errorf("get hostname: %w", err)
 	}
 	return hostname, nil
+}
+
+func speedtestProvider(
+	ctx context.Context,
+	prov config.Provider,
+	ooklaVersion string,
+) (speedtest.Provider, error) {
+	switch prov {
+	case config.OoklaCLIProvider:
+		return ooklacli.NewProvider(ctx, ooklaVersion)
+	default:
+		return nil, fmt.Errorf("invalid provider %s", string(prov))
+	}
 }

@@ -6,8 +6,8 @@ import (
 	"time"
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
 	"github.com/henrywhitaker3/windowframe/v2/http/httperrors"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
@@ -60,7 +60,7 @@ func (r *runHandler) Handler() handlers.Handler[any, RunResponse] {
 		}
 		if _, _, err := r.workflow.Start(
 			runCtx,
-			ookla.RunWorkflow{
+			speedtest.RunWorkflow{
 				Result: *result,
 			},
 			workflow.WithInstanceID(result.ID.String()),

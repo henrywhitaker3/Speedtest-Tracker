@@ -17,7 +17,7 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/speedtest"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
+	intspeedtest "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/henrywhitaker3/windowframe/v2/duration"
 	"github.com/henrywhitaker3/windowframe/v2/http"
@@ -41,7 +41,7 @@ func New(
 	db *gorm.DB,
 	host *local.Host,
 	runner *workflow.WorkflowService,
-	serverLister *ookla.Ookla,
+	serverLister intspeedtest.Provider,
 ) (*http.HTTP, error) {
 	openapiOpts := openapiOpts(version, conf.App.URL)
 	mut := specMutations()
@@ -83,7 +83,7 @@ func New(
 	}) {
 		h.Use(middleware)
 	}
-	if err := registerRoutes(h, db, host, runner, conf, serverLister); err != nil {
+	if err := registerRoutes(h, db, host, runner, conf); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -205,7 +205,6 @@ func registerRoutes(
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	conf *config.Config,
-	serverLister *ookla.Ookla,
 ) error {
 	if err := authapi.RegisterRoutes(h, host, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
