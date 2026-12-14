@@ -19,6 +19,7 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	ooklacli "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest/ookla/cli"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest/ookla/native"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/henrywhitaker3/windowframe/v2/otel"
@@ -246,6 +247,8 @@ func speedtestProvider(
 	switch prov {
 	case config.OoklaCLIProvider:
 		return ooklacli.NewProvider(ctx, ooklaVersion)
+	case config.OoklaNativeProvider:
+		return native.NewProvider()
 	default:
 		return nil, fmt.Errorf("invalid provider %s", string(prov))
 	}

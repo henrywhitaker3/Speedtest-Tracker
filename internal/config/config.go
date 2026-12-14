@@ -88,11 +88,12 @@ func (w Weather) validate() error {
 type Provider string
 
 var (
-	validProviders = []Provider{OoklaCLIProvider}
+	validProviders = []Provider{OoklaCLIProvider, OoklaNativeProvider}
 )
 
 const (
-	OoklaCLIProvider Provider = "ookla-cli"
+	OoklaCLIProvider    Provider = "ookla-cli"
+	OoklaNativeProvider Provider = "ookla-native"
 )
 
 func (p Provider) JSONSchema() (jsonschema.Schema, error) {
