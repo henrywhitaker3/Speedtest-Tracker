@@ -106,7 +106,13 @@ type testClient interface {
 }
 
 func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutput, error) {
-	return runTest(ctx, native.New(), server)
+	return runTest(
+		ctx,
+		native.New(
+			native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}),
+		),
+		server,
+	)
 }
 
 func runTest(
