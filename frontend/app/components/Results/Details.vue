@@ -62,7 +62,11 @@
           Provider
         </dt>
         <dd class="mt-1 font-medium">
-          {{ props.result.raw?.provider ?? (props.result.complete && props.result.error == null ? 'ookla-cli' : '-') }}
+          <ProviderLink
+            v-if="props.result.raw?.provider != null || (props.result.complete && props.result.error == null)"
+            :provider="props.result.raw?.provider ?? 'ookla-cli'"
+          />
+          <span v-else>-</span>
         </dd>
       </div>
       <div>
