@@ -67,7 +67,7 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("init runtime: %w", err)
 	}
 
-	provider, err := speedtestProvider(ctx, conf.Provider, ooklaVersion)
+	provider, err := speedtestProvider(ctx, conf.Provider, conf.Native, ooklaVersion)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("init provider: %w", err)
 	}
@@ -244,13 +244,17 @@ func hostname(conf config.Runtime) (string, error) {
 func speedtestProvider(
 	ctx context.Context,
 	prov config.Provider,
+	opts config.Native,
 	ooklaVersion string,
 ) (speedtest.Provider, error) {
 	switch prov {
 	case config.OoklaCLIProvider:
 		return ooklacli.NewProvider(ctx, ooklaVersion)
 	case config.OoklaNativeProvider:
-		return native.NewProvider()
+		return native.NewProvider(native.NativeOpts{
+			Mode:           opts.TestMode.Mode(),
+			MaxConnections: opts.MaxConnections,
+		})
 	default:
 		return nil, fmt.Errorf("invalid provider %s", string(prov))
 	}

@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 
 	"github.com/adhocore/gronx"
@@ -11,6 +12,7 @@ import (
 	"github.com/henrywhitaker3/windowframe/v2/duration"
 	"github.com/henrywhitaker3/windowframe/v2/log"
 	"github.com/joho/godotenv"
+	native "github.com/showwin/speedtest-go/speedtest"
 	"github.com/swaggest/jsonschema-go"
 )
 
@@ -105,6 +107,29 @@ func (p Provider) JSONSchema() (jsonschema.Schema, error) {
 	return schema, nil
 }
 
+type TestMode string
+
+const (
+	HTTPMode TestMode = "http"
+	TCPMode  TestMode = "tcp"
+)
+
+func (t TestMode) Mode() native.TestMode {
+	switch t {
+	case TCPMode:
+		return native.TCPTest
+	case HTTPMode:
+		fallthrough
+	default:
+		return native.HTTPTest
+	}
+}
+
+type Native struct {
+	TestMode       TestMode `env:"TEST_MODE,default=http"`
+	MaxConnections int      `env:"MAX_CONNECTIONS"`
+}
+
 type Config struct {
 	App App `env:",prefix=APP_"`
 
@@ -126,6 +151,7 @@ type Config struct {
 	Weather Weather `env:",prefix=WEATHER_"`
 
 	Provider Provider `env:"PROVIDER,default=ookla-cli"`
+	Native   Native   `env:",prefix=NATIVE_"`
 }
 
 func Load() (*Config, error) {
@@ -168,6 +194,9 @@ func Load() (*Config, error) {
 	}
 	if !slices.Contains(validProviders, conf.Provider) {
 		return nil, fmt.Errorf("invalid provider %s", string(conf.Provider))
+	}
+	if conf.Native.MaxConnections == 0 {
+		conf.Native.MaxConnections = runtime.NumCPU()
 	}
 
 	return &conf, nil

@@ -164,3 +164,5 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.1 // indirect
 )
+
+replace github.com/showwin/speedtest-go => github.com/henrywhitaker3/speedtest-go v0.0.0-20261215052642-0c73bbd689fe

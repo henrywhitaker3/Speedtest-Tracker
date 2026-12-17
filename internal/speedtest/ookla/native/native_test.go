@@ -122,7 +122,7 @@ func TestParseServerWithoutHost(t *testing.T) {
 func TestRunTestHonoursCancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	provider, err := NewProvider()
+	provider, err := NewProvider(NativeOpts{})
 	require.NoError(t, err)
 	_, err = provider.RunTest(ctx, 123)
 	require.ErrorIs(t, err, context.Canceled)
@@ -193,7 +193,7 @@ func TestRunTestWithMockedTransfers(t *testing.T) {
 		user:   &native.User{IP: "192.0.2.1", Isp: "Example ISP"},
 		server: server,
 	}
-	output, err := runTest(t.Context(), client, 123)
+	output, err := runTest(t.Context(), client, 123, NativeOpts{})
 	require.NoError(t, err)
 	assert.Equal(t, "123", client.serverID)
 	assert.Equal(t, "result", output.Type)
@@ -227,7 +227,7 @@ func TestRunTestFetchErrors(t *testing.T) {
 		{name: "server", client: &runClientStub{user: &native.User{}, serverErr: want}, serverID: "123"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := runTest(t.Context(), tt.client, 123)
+			_, err := runTest(t.Context(), tt.client, 123, NativeOpts{})
 			assert.ErrorIs(t, err, want)
 			assert.Equal(t, tt.serverID, tt.client.serverID)
 		})
@@ -236,7 +236,7 @@ func TestRunTestFetchErrors(t *testing.T) {
 
 func TestRunTestRejectsInvalidServer(t *testing.T) {
 	client := &runClientStub{user: &native.User{}, server: &native.Server{ID: "123"}}
-	_, err := runTest(t.Context(), client, 123)
+	_, err := runTest(t.Context(), client, 123, NativeOpts{})
 	require.ErrorContains(t, err, "invalid server URL")
 }
 
@@ -251,7 +251,7 @@ func TestRunTestStopsWhenPingFails(t *testing.T) {
 			ID: "123", URL: "http://server.example:8080/speedtest/upload.php", Context: speedClient,
 		},
 	}
-	_, err := runTest(t.Context(), client, 123)
+	_, err := runTest(t.Context(), client, 123, NativeOpts{})
 	require.ErrorIs(t, err, context.Canceled)
 	assert.ErrorContains(t, err, "run ping test")
 	assert.Nil(t, client.server.TestDuration.Download)
@@ -261,7 +261,7 @@ func TestRunTestStopsWhenPingFails(t *testing.T) {
 func TestNativeClientDoesNotChangeDefaultTransport(t *testing.T) {
 	transport := http.DefaultClient.Transport
 	nativeClient()
-	assert.Same(t, transport, http.DefaultClient.Transport)
+	assert.True(t, transport == http.DefaultClient.Transport)
 	nativeClient(native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}))
-	assert.Same(t, transport, http.DefaultClient.Transport)
+	assert.True(t, transport == http.DefaultClient.Transport)
 }
