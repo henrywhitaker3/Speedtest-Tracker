@@ -51,17 +51,19 @@ type OoklaResult struct {
 
 // SpeedtestOutput is the raw output from the speedtest-cli
 type SpeedtestOutput struct {
-	Provider   *string      `json:"provider,omitempty"`
-	Type       string       `json:"type"`
-	Timestamp  time.Time    `json:"timestamp"`
-	Ping       Ping         `json:"ping"`
-	Download   Measurement  `json:"download"`
-	Upload     Measurement  `json:"upload"`
-	PacketLoss float64      `json:"packetLoss"`
-	Isp        *string      `json:"isp,omitempty"`
-	Interface  *Interface   `json:"interface,omitempty"`
-	Server     *Server      `json:"server,omitempty"`
-	Result     *OoklaResult `json:"result,omitempty"`
+	Provider *string `json:"provider,omitempty"`
+	// Misc info about the provider configuration
+	Metadata   map[string]any `json:"metadata,omitempty"`
+	Type       string         `json:"type"`
+	Timestamp  time.Time      `json:"timestamp"`
+	Ping       Ping           `json:"ping"`
+	Download   Measurement    `json:"download"`
+	Upload     Measurement    `json:"upload"`
+	PacketLoss float64        `json:"packetLoss"`
+	Isp        *string        `json:"isp,omitempty"`
+	Interface  *Interface     `json:"interface,omitempty"`
+	Server     *Server        `json:"server,omitempty"`
+	Result     *OoklaResult   `json:"result,omitempty"`
 }
 
 func (s *SpeedtestOutput) Sanitise() {

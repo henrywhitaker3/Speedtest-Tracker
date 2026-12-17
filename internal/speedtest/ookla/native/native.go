@@ -15,10 +15,19 @@ import (
 	native "github.com/showwin/speedtest-go/speedtest"
 )
 
-type Native struct{}
+type NativeOpts struct {
+	Mode           native.TestMode
+	MaxConnections int
+}
 
-func NewProvider() (*Native, error) {
-	return &Native{}, nil
+type Native struct {
+	opts NativeOpts
+}
+
+func NewProvider(opts NativeOpts) (*Native, error) {
+	return &Native{
+		opts: opts,
+	}, nil
 }
 
 type serverClient interface {
@@ -122,9 +131,14 @@ func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutp
 	return runTest(
 		ctx,
 		nativeClient(
-			native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}),
+			native.WithUserConfig(&native.UserConfig{
+				PingMode:       native.TCP,
+				TestMode:       n.opts.Mode,
+				MaxConnections: n.opts.MaxConnections,
+			}),
 		),
 		server,
+		n.opts,
 	)
 }
 
@@ -132,6 +146,7 @@ func runTest(
 	ctx context.Context,
 	client testClient,
 	serverID int,
+	opts NativeOpts,
 ) (results.SpeedtestOutput, error) {
 	user, err := client.FetchUserInfoContext(ctx)
 	if err != nil {
@@ -170,7 +185,11 @@ func runTest(
 	}
 	millis := func(duration time.Duration) float64 { return float64(duration) / float64(time.Millisecond) }
 	out := results.SpeedtestOutput{
-		Provider:  new("ookla-native"),
+		Provider: new("ookla-native"),
+		Metadata: map[string]any{
+			"mode":            modeString(opts.Mode),
+			"max_connections": opts.MaxConnections,
+		},
 		Type:      "result",
 		Timestamp: time.Now().UTC(),
 		Ping: results.Ping{
@@ -202,4 +221,15 @@ func runTest(
 	populateInterface(user, &out)
 
 	return out, nil
+}
+
+func modeString(mode native.TestMode) string {
+	switch mode {
+	case native.HTTPTest:
+		return "http"
+	case native.TCPTest:
+		return "tcp"
+	default:
+		return fmt.Sprint(mode)
+	}
 }
