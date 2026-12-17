@@ -192,6 +192,9 @@ export type ResultsSpeedtestOutput = {
     download?: ResultsMeasurement;
     interface?: ResultsInterface;
     isp?: string | null;
+    metadata?: {
+        [key: string]: unknown;
+    };
     packetLoss?: number;
     ping?: ResultsPing;
     provider?: string | null;
