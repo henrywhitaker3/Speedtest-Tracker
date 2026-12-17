@@ -44,6 +44,24 @@ ACCEPT_EULA=true
 - `ookla-cli` (default) downloads Ookla's Speedtest CLI when the application starts and runs it for tests. Startup requires access to Ookla's download server, and the downloaded executable must be runnable from `/tmp`. The CLI download supports macOS and Linux on 386, amd64, arm, and arm64; macOS uses the universal binary.
 - `ookla-native` uses the [speedtest-go](https://github.com/showwin/speedtest-go) Go library and does not download or execute the Ookla CLI. It looks up server and client information and runs ping, download, and upload tests directly.
 
+### Native provider options
+
+These options apply when `PROVIDER=ookla-native`:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NATIVE_TEST_MODE` | `http` | Protocol for download and upload tests: `http` or `tcp`. Ping uses TCP in either mode. |
+| `NATIVE_MAX_CONNECTIONS` | The number of logical CPUs | Maximum number of concurrent connections used for speed tests. Set a positive integer to override the default; `0` also selects the default. |
+
+For example, to run native download and upload tests over TCP with up to eight connections:
+
+```dotenv
+PROVIDER=ookla-native
+ACCEPT_EULA=true
+NATIVE_TEST_MODE=tcp
+NATIVE_MAX_CONNECTIONS=8
+```
+
 ## Weather
 
 Weather integration is optional. Configure the coordinates of the location where the speedtest runs, using decimal degrees. Latitude is north/south and longitude is east/west; use negative values for south and west. If coordinates are omitted, they default to `0`.
