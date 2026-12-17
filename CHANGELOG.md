@@ -1,3 +1,20 @@
+## [2.11.2](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.1..v2.11.2) - 2026-12-17
+
+### 🐛 Bug Fixes
+
+- *(results)* Allow All Time option for timeseries data - ([cc28fbd](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/cc28fbddbcbedfaf93b975d79479c0d2cc86e506))
+- *(ui)* Add overflow scroll to server list - ([828fc32](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/828fc328063c56a9dded5aa87c5809c26e9a9a64))
+- *(ui)* Add optional column for provider in results table - ([544b1a9](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/544b1a9169b74bf57e2e79f588e9902efac55888))
+- Add configurable options for native provider - ([185da6c](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/185da6c6e33b55d264936ac6e58b5f0f9706f15c))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/italypaleale/francis to v0.4.1 - ([2d8c443](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/2d8c4438f972bf9d48bd636cea387d6c18109c35))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(docs)* Update config doc for new native provider options - ([9ce8f60](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/9ce8f60f3f334ebfb783ab81b051288f0d1324d2))
+- *(ui)* Regenerate api client - ([62e8fb3](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/62e8fb304e496c26aeacdd0cda29a4f2e21c2574))
 ## [2.11.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.0..v2.11.1) - 2026-12-14
 
 ### 🐛 Bug Fixes
