@@ -45,6 +45,7 @@ import RelativeDate from '../RelativeDate.vue'
 import RowActions from './RowActions.vue'
 import { listResults, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalApiSpeedtestResult as Paginated, type SpeedtestResult } from '~/client'
 import { useLocalStorage } from '@vueuse/core'
+import ProviderLink from '../ProviderLink.vue'
 
 const data = ref<Paginated>()
 const route = useRoute()
@@ -104,17 +105,24 @@ on(() => {
   void refresh()
 })
 
-const visible = useLocalStorage('results:columns', {
-  ping: true,
-  packetLoss: false,
-  jitter: false,
-  download: true,
-  upload: true,
-  created_at: true,
-  error: false,
-  server_id: false,
-  server_host: false
-})
+const visible = useLocalStorage(
+  'results:columns',
+  {
+    ping: true,
+    packetLoss: false,
+    jitter: false,
+    download: true,
+    upload: true,
+    created_at: true,
+    error: false,
+    server_id: false,
+    server_host: false,
+    provider: false
+  },
+  {
+    mergeDefaults: true
+  }
+)
 
 const table = ref()
 const columns: TableColumn<SpeedtestResult>[] = [
@@ -230,6 +238,18 @@ const columns: TableColumn<SpeedtestResult>[] = [
     header: 'Server Host',
     cell: ({ row }) => {
       return row.original.server_host ?? '-'
+    }
+  },
+  {
+    accessorKey: 'raw',
+    header: 'Provider',
+    id: 'provider',
+    cell: ({ row }) => {
+      const provider = row.original.raw?.provider
+      if (!provider && (!row.original.complete || row.original.error)) {
+        return '-'
+      }
+      return h(ProviderLink, { provider: provider || 'ookla-cli' })
     }
   },
   {
