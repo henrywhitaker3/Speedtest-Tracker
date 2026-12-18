@@ -20,7 +20,7 @@
     "@iconify-json/lucide": "^1.2.160",
     "@iconify-json/simple-icons": "^1.2.104",
     "@nuxt/ui": "^4.13.1",
-    "@pinia/nuxt": "1.0.3",
+    "@pinia/nuxt": "1.0.4",
     "@tanstack/charts": "^1.5.0",
     "@vueuse/core": "^15.1.0",
     "d3-scale": "^4.0.3",
