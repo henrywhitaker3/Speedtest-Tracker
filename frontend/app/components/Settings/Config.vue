@@ -31,6 +31,42 @@
           {{ serverIds }}
         </dd>
       </div>
+      <template v-if="configStore.config?.provider === 'ookla-native'">
+        <div>
+          <dt class="text-muted text-sm">
+            Ping mode
+          </dt>
+          <dd class="mt-1">
+            <UBadge
+              color="neutral"
+              variant="outline"
+            >
+              {{ configStore.config?.native?.ping_mode ?? '-' }}
+            </UBadge>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted text-sm">
+            Test mode
+          </dt>
+          <dd class="mt-1">
+            <UBadge
+              color="neutral"
+              variant="outline"
+            >
+              {{ configStore.config?.native?.test_mode ?? '-' }}
+            </UBadge>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted text-sm">
+            Max connections
+          </dt>
+          <dd class="mt-1 font-mono text-sm">
+            {{ configStore.config?.native?.max_connections ?? '-' }}
+          </dd>
+        </div>
+      </template>
     </dl>
   </UCard>
 

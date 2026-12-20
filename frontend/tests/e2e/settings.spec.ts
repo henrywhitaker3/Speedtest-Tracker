@@ -27,6 +27,25 @@ test('shows configuration, notifications, and the settings actions', async ({ pa
   await expect(page).toHaveURL('/')
 })
 
+test('shows native settings only for the native provider', async ({ page }) => {
+  const native = { ping_mode: 'icmp', test_mode: 'http', max_connections: 8 }
+  await mockApi(page, { config: { body: { provider: 'ookla-native', native } } })
+
+  await page.goto('/settings')
+
+  for (const [label, value] of [['Ping mode', 'icmp'], ['Test mode', 'http'], ['Max connections', '8']]) {
+    const setting = page.locator('div').filter({ has: page.locator('dt', { hasText: label }) }).filter({ has: page.locator('dd', { hasText: value }) })
+    await expect(setting.last()).toBeVisible()
+  }
+
+  await mockApi(page, { config: { body: { provider: 'ookla-cli', native } } })
+  await page.reload()
+
+  await expect(page.getByText('Ping mode', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Test mode', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Max connections', { exact: true })).toHaveCount(0)
+})
+
 test('restores results from a JSON backup', async ({ page }) => {
   await mockApi(page, {
     restore: { body: { restored: 1, skipped: 2 } }

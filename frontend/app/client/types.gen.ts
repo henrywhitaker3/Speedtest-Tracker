@@ -60,6 +60,7 @@ export type ConfigAuthResponse = {
 
 export type ConfigConfigResponse = {
     auth?: ConfigAuthResponse;
+    native?: ConfigNativeResponse;
     provider?: ConfigProvider;
     schedule?: string;
     server_id?: Array<number> | null;
@@ -74,6 +75,12 @@ export type ConfigHistoricalWeatherBackfillResponse = {
 export type ConfigHistoricalWeatherResponse = {
     enabled?: boolean;
     provider?: string;
+};
+
+export type ConfigNativeResponse = {
+    max_connections?: number;
+    ping_mode?: ConfigPingMode;
+    test_mode?: ConfigTestMode;
 };
 
 export type ConfigNotification = {
@@ -94,7 +101,11 @@ export type ConfigNotificationPhase = 'pre-run' | 'post-run';
 
 export type ConfigNotifications = Array<ConfigNotification>;
 
+export type ConfigPingMode = 'http' | 'tcp' | 'icmp';
+
 export type ConfigProvider = 'ookla-cli' | 'ookla-native';
+
+export type ConfigTestMode = 'http' | 'tcp';
 
 export type ConfigWeatherResponse = {
     enabled?: boolean;

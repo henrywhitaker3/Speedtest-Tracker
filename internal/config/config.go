@@ -128,6 +128,18 @@ func (p PingMode) Mode() native.Proto {
 	}
 }
 
+func (p PingMode) JSONSchema() (jsonschema.Schema, error) {
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	schema.Enum = append(
+		schema.Enum,
+		string(HTTPPing),
+		string(TCPPing),
+		string(ICMPPing),
+	)
+	return schema, nil
+}
+
 type TestMode string
 
 const (
@@ -144,6 +156,17 @@ func (t TestMode) Mode() native.TestMode {
 	default:
 		return native.HTTPTest
 	}
+}
+
+func (t TestMode) JSONSchema() (jsonschema.Schema, error) {
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	schema.Enum = append(
+		schema.Enum,
+		string(HTTPMode),
+		string(TCPMode),
+	)
+	return schema, nil
 }
 
 type Native struct {

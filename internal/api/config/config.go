@@ -32,9 +32,16 @@ type WeatherResponse struct {
 	Historical HistoricalWeatherResponse `json:"historical"`
 }
 
+type NativeResponse struct {
+	PingMode       config.PingMode `json:"ping_mode"`
+	TestMode       config.TestMode `json:"test_mode"`
+	MaxConnections int             `json:"max_connections"`
+}
+
 type ConfigResponse struct {
 	Auth     AuthResponse    `json:"auth"`
 	Provider config.Provider `json:"provider"`
+	Native   *NativeResponse `json:"native,omitempty"`
 	Schedule string          `json:"schedule"`
 	ServerID []int           `json:"server_id"`
 	Weather  WeatherResponse `json:"weather"`
@@ -66,6 +73,14 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 			resp.ServerID = nil
 			resp.Weather.Latitude = nil
 			resp.Weather.Longitude = nil
+		}
+
+		if resp.Provider == config.OoklaNativeProvider {
+			resp.Native = &NativeResponse{
+				PingMode:       h.conf.Native.PingMode,
+				TestMode:       h.conf.Native.TestMode,
+				MaxConnections: h.conf.Native.MaxConnections,
+			}
 		}
 
 		return resp, nil
