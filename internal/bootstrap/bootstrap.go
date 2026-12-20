@@ -252,6 +252,7 @@ func speedtestProvider(
 		return ooklacli.NewProvider(ctx, ooklaVersion)
 	case config.OoklaNativeProvider:
 		return native.NewProvider(native.NativeOpts{
+			PingMode:       opts.PingMode.Mode(),
 			Mode:           opts.TestMode.Mode(),
 			MaxConnections: opts.MaxConnections,
 		})

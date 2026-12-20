@@ -107,6 +107,27 @@ func (p Provider) JSONSchema() (jsonschema.Schema, error) {
 	return schema, nil
 }
 
+type PingMode string
+
+const (
+	HTTPPing PingMode = "http"
+	TCPPing  PingMode = "tcp"
+	ICMPPing PingMode = "icmp"
+)
+
+func (p PingMode) Mode() native.Proto {
+	switch p {
+	case HTTPPing:
+		return native.HTTP
+	case ICMPPing:
+		return native.ICMP
+	case TCPPing:
+		fallthrough
+	default:
+		return native.TCP
+	}
+}
+
 type TestMode string
 
 const (
@@ -126,6 +147,7 @@ func (t TestMode) Mode() native.TestMode {
 }
 
 type Native struct {
+	PingMode       PingMode `env:"PING_MODE,default=tcp"`
 	TestMode       TestMode `env:"TEST_MODE,default=http"`
 	MaxConnections int      `env:"MAX_CONNECTIONS"`
 }

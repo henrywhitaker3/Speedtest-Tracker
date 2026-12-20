@@ -16,6 +16,7 @@ import (
 )
 
 type NativeOpts struct {
+	PingMode       native.Proto
 	Mode           native.TestMode
 	MaxConnections int
 }
@@ -132,7 +133,7 @@ func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutp
 		ctx,
 		nativeClient(
 			native.WithUserConfig(&native.UserConfig{
-				PingMode:       native.TCP,
+				PingMode:       n.opts.PingMode,
 				TestMode:       n.opts.Mode,
 				MaxConnections: n.opts.MaxConnections,
 			}),

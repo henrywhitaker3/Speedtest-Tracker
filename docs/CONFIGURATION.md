@@ -50,7 +50,8 @@ These options apply when `PROVIDER=ookla-native`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NATIVE_TEST_MODE` | `http` | Protocol for download and upload tests: `http` or `tcp`. Ping uses TCP in either mode. |
+| `NATIVE_TEST_MODE` | `http` | Protocol for download and upload tests: `http` or `tcp`. |
+| `NATIVE_PING_MODE` | `tcp` | Protocol for ping tests: `tcp`, `http`, or `icmp`. This is independent of `NATIVE_TEST_MODE`. |
 | `NATIVE_MAX_CONNECTIONS` | The number of logical CPUs | Maximum number of concurrent connections used for speed tests. Set a positive integer to override the default; `0` also selects the default. |
 
 For example, to run native download and upload tests over TCP with up to eight connections:
@@ -61,6 +62,8 @@ ACCEPT_EULA=true
 NATIVE_TEST_MODE=tcp
 NATIVE_MAX_CONNECTIONS=8
 ```
+
+Set `NATIVE_PING_MODE` to `http` to measure HTTP request latency, or `icmp` for ICMP echo latency. ICMP uses a raw socket and may require additional permissions; some networks or servers also filter ICMP traffic.
 
 ## Weather
 
