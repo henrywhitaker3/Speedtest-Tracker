@@ -1,3 +1,19 @@
+## [2.11.3](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.2..v2.11.3) - 2026-12-20
+
+### 🐛 Bug Fixes
+
+- *(native)* Add option to cusotmise the protocol used for ping testing - ([682fcd0](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/682fcd03fbb243f1b74725cc7e079121e465ffa6))
+- *(ui)* Show native provider config on the settings page - ([b44bf12](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/b44bf125c48e666dc7348ceba4095fc7c1f99bc5))
+- *(ui)* Pretty links for current weather provider - ([509a854](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/509a854ac6d8397fff97c3854cfe9be40e219876))
+- *(ui)* Pretty links for historical weather providers - ([27182d3](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/27182d3cdac5a27326ea63e16004ab2ebd54cfbb))
+
+### 📦 Dependencies
+
+- *(deps)* Update dependency @pinia/nuxt to v1.0.4 - ([025e056](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/025e056a8fc8f6d02795946339fc687faecce397))
+
+### 🧪 Testing
+
+- *(ui)* Update for new provider links - ([e24b445](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/e24b44522c0bbd08493f1a328a6ccf97c8247130))
 ## [2.11.2](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.1..v2.11.2) - 2026-12-17
 
 ### 🐛 Bug Fixes
