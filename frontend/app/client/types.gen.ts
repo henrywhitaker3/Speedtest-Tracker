@@ -72,9 +72,11 @@ export type ConfigHistoricalWeatherBackfillResponse = {
     job_id?: string;
 };
 
+export type ConfigHistoricalWeatherProvider = 'apifreaks';
+
 export type ConfigHistoricalWeatherResponse = {
     enabled?: boolean;
-    provider?: string;
+    provider?: ConfigHistoricalWeatherProvider;
 };
 
 export type ConfigNativeResponse = {

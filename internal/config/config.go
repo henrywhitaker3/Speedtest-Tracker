@@ -61,9 +61,9 @@ func (a Auth) vaildate() error {
 }
 
 type HistoricalWeather struct {
-	Enabled  bool                  `env:"ENABLED"`
-	Provider string                `env:"PROVIDER"`
-	APIKey   config.RedactedString `env:"API_KEY"`
+	Enabled  bool                      `env:"ENABLED"`
+	Provider HistoricalWeatherProvider `env:"PROVIDER"`
+	APIKey   config.RedactedString     `env:"API_KEY"`
 }
 
 type WeatherProvider string
@@ -76,6 +76,19 @@ func (w WeatherProvider) JSONSchema() (jsonschema.Schema, error) {
 	schema := jsonschema.Schema{}
 	schema.AddType(jsonschema.String)
 	schema.Enum = append(schema.Enum, string(Openweathermap))
+	return schema, nil
+}
+
+type HistoricalWeatherProvider string
+
+const (
+	APIFreaks HistoricalWeatherProvider = "apifreaks"
+)
+
+func (h HistoricalWeatherProvider) JSONSchema() (jsonschema.Schema, error) {
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	schema.Enum = append(schema.Enum, string(APIFreaks))
 	return schema, nil
 }
 

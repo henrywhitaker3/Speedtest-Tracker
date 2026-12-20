@@ -100,7 +100,7 @@ func Bootstrap(
 	if conf.Weather.Historical.Enabled {
 		var err error
 		weatherHistoricalProvider, err = weather.BuildHistoricalProvider(
-			conf.Weather.Historical.Provider,
+			string(conf.Weather.Historical.Provider),
 			string(conf.Weather.Historical.APIKey),
 			conf.Weather.Longitude,
 			conf.Weather.Latitude,

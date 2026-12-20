@@ -91,7 +91,7 @@
           Historical provider
         </dt>
         <dd class="mt-1 font-medium">
-          {{ configStore.config?.weather?.historical?.provider || '-' }}
+          <HistoricalWeatherProviderLink :provider="configStore.config?.weather?.historical?.provider" />
         </dd>
       </div>
       <div>
