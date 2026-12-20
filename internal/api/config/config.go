@@ -26,7 +26,7 @@ type HistoricalWeatherResponse struct {
 
 type WeatherResponse struct {
 	Enabled    bool                      `json:"enabled"`
-	Provider   string                    `json:"provider"`
+	Provider   config.WeatherProvider    `json:"provider"`
 	Longitude  *float64                  `json:"longitude"`
 	Latitude   *float64                  `json:"latitude"`
 	Historical HistoricalWeatherResponse `json:"historical"`

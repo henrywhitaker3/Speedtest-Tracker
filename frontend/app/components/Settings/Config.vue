@@ -83,7 +83,7 @@
           Provider
         </dt>
         <dd class="mt-1 font-medium">
-          {{ configStore.config?.weather?.provider || '-' }}
+          <WeatherProviderLink :provider="configStore.config?.weather?.provider" />
         </dd>
       </div>
       <div v-if="configStore.config?.weather?.historical?.enabled">

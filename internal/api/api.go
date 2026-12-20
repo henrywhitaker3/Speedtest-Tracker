@@ -216,7 +216,7 @@ func registerRoutes(
 	if conf.Weather.Enabled {
 		var err error
 		provider, err = weather.BuildProvider(
-			conf.Weather.Provider,
+			string(conf.Weather.Provider),
 			string(conf.Weather.APIKey),
 			conf.Weather.Longitude,
 			conf.Weather.Latitude,

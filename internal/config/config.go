@@ -66,9 +66,22 @@ type HistoricalWeather struct {
 	APIKey   config.RedactedString `env:"API_KEY"`
 }
 
+type WeatherProvider string
+
+const (
+	Openweathermap WeatherProvider = "openweathermap"
+)
+
+func (w WeatherProvider) JSONSchema() (jsonschema.Schema, error) {
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	schema.Enum = append(schema.Enum, string(Openweathermap))
+	return schema, nil
+}
+
 type Weather struct {
 	Enabled    bool                  `env:"ENABLED"`
-	Provider   string                `env:"PROVIDER"`
+	Provider   WeatherProvider       `env:"PROVIDER"`
 	APIKey     config.RedactedString `env:"API_KEY"`
 	Longitude  float64               `env:"LON"`
 	Latitude   float64               `env:"LAT"`
@@ -80,7 +93,7 @@ func (w Weather) validate() error {
 		return nil
 	}
 
-	if !slices.Contains([]string{"openweathermap"}, w.Provider) {
+	if !slices.Contains([]WeatherProvider{Openweathermap}, w.Provider) {
 		return fmt.Errorf("invalid provider %s", w.Provider)
 	}
 

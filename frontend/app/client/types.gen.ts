@@ -107,12 +107,14 @@ export type ConfigProvider = 'ookla-cli' | 'ookla-native';
 
 export type ConfigTestMode = 'http' | 'tcp';
 
+export type ConfigWeatherProvider = 'openweathermap';
+
 export type ConfigWeatherResponse = {
     enabled?: boolean;
     historical?: ConfigHistoricalWeatherResponse;
     latitude?: number | null;
     longitude?: number | null;
-    provider?: string;
+    provider?: ConfigWeatherProvider;
 };
 
 export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalApiSpeedtestResult = {
