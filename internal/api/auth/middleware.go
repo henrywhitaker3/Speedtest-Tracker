@@ -266,7 +266,7 @@ func handleSessionAuth(
 		}
 		ctx = ctxgen.WithValue(ctx, "actor", "user")
 		ctx = ctxgen.WithValue(ctx, "user", session)
-		ctx = log.WithLogAttr(ctx, "actor", "token")
+		ctx = log.WithLogAttr(ctx, "actor", "user")
 		ctx = log.WithLogAttr(ctx, "user", session.Email)
 		c.SetRequest(c.Request().WithContext(ctx))
 	}

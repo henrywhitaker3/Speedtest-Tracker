@@ -34,7 +34,7 @@ func LogAction(logger Logger, calls map[Route]Action) echo.MiddlewareFunc {
 			if err == nil && responseErr == nil && response.Status < http.StatusBadRequest {
 				if _, err := logger.Log(c.Request().Context(), action); err != nil {
 					slog.WarnContext(
-						c.Request().Context(),
+						context.WithoutCancel(c.Request().Context()),
 						"could not persist audit log",
 						"error",
 						err,
