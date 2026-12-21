@@ -136,7 +136,7 @@ func Bootstrap(
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("register ookla actors: %w", err)
 	}
-	if err := results.RegisterActors(host, resultsRepo, conf.RetentionDays.Duration()); err != nil {
+	if err := results.RegisterActors(host, resultsRepo, conf.RetentionDays.Duration(), logger); err != nil {
 		return nil, nil, nil, fmt.Errorf("register results actors: %w", err)
 	}
 	if conf.Auth.Enabled {
