@@ -61,8 +61,10 @@
 
 <script setup lang="ts">
 import { purge } from '~/client'
+import { useRefreshAduitLog } from '~/events/audit'
 
 const toast = useToast()
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 
 const purgeInProgress = ref(false)
 
@@ -84,5 +86,6 @@ const purgeResults = async () => {
     title: 'Errored results purged',
     color: 'success'
   })
+  refreshAuditLog()
 }
 </script>

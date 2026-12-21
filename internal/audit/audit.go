@@ -18,9 +18,12 @@ import (
 type Action string
 
 const (
-	CreateToken Action = "Create Token"
-	DeleteToken Action = "Delete Token"
-	RunTest     Action = "Run Test"
+	CreateToken     Action = "Create Token"
+	DeleteToken     Action = "Delete Token"
+	RunTest         Action = "Run Test"
+	BackfillWeather Action = "Backfill Weather Data"
+	RestoreResults  Action = "Restore Results"
+	PurgeErrors     Action = "Purge Errors"
 )
 
 func (a Action) JSONSchema() (jsonschema.Schema, error) {
@@ -31,6 +34,9 @@ func (a Action) JSONSchema() (jsonschema.Schema, error) {
 		string(CreateToken),
 		string(DeleteToken),
 		string(RunTest),
+		string(BackfillWeather),
+		string(RestoreResults),
+		string(PurgeErrors),
 	)
 	return schema, nil
 }

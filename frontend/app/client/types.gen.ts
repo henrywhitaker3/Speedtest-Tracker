@@ -7,7 +7,10 @@ export type ClientOptions = {
 export const AuditAction = {
     CREATE_TOKEN: 'Create Token',
     DELETE_TOKEN: 'Delete Token',
-    RUN_TEST: 'Run Test'
+    RUN_TEST: 'Run Test',
+    BACKFILL_WEATHER_DATA: 'Backfill Weather Data',
+    RESTORE_RESULTS: 'Restore Results',
+    PURGE_ERRORS: 'Purge Errors'
 } as const;
 
 export type AuditAction = typeof AuditAction[keyof typeof AuditAction];

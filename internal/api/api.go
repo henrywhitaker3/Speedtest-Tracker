@@ -226,6 +226,18 @@ func auditLogRoutes() map[audit.Route]audit.Action {
 			Method: stdhttp.MethodPost,
 			Path:   "/v1/speedtest/run",
 		}: audit.RunTest,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/config/weather/backfill",
+		}: audit.BackfillWeather,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/restore/json",
+		}: audit.RestoreResults,
+		{
+			Method: stdhttp.MethodDelete,
+			Path:   "/v1/speedtest/purge",
+		}: audit.PurgeErrors,
 	}
 }
 

@@ -22,11 +22,13 @@
 <script setup lang="ts">
 import { historicalWeatherBackfill, historicalWeatherStatus } from '~/client'
 import { useIntervalFn } from '@vueuse/core'
+import { useRefreshAduitLog } from '~/events/audit'
 
 const config = useConfigStore()
 const loading = ref(true)
 const disabled = ref(true)
 const message = ref('')
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 
 const checkStatus = async () => {
   try {
@@ -96,6 +98,7 @@ const startBackfill = async () => {
     message.value = 'Unable to start weather backfill. Please try again.'
   } finally {
     loading.value = false
+    refreshAuditLog()
   }
 }
 </script>
