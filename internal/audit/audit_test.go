@@ -91,6 +91,79 @@ func TestLogStorageError(t *testing.T) {
 	assert.Equal(t, audit.Log{}, entry)
 }
 
+func TestListFiltersActions(t *testing.T) {
+	db, err := database.Open("sqlite", filepath.Join(t.TempDir(), "audit.db"))
+	require.NoError(t, err)
+	require.NoError(t, audit.Register(db))
+	service := audit.NewService(db)
+
+	var logs []audit.Log
+	for _, action := range []audit.Action{
+		audit.CreateToken, audit.RunTest, audit.CreateToken, audit.DeleteToken, audit.RunTest,
+	} {
+		entry, err := service.Log(t.Context(), action)
+		require.NoError(t, err)
+		logs = append(logs, entry)
+	}
+
+	tests := []struct {
+		name       string
+		opts       audit.ListOpts
+		want       []audit.Log
+		total      int64
+		totalPages int
+	}{
+		{
+			name:  "no filter",
+			opts:  audit.ListOpts{Page: 1, Limit: 10},
+			want:  []audit.Log{logs[4], logs[3], logs[2], logs[1], logs[0]},
+			total: 5, totalPages: 1,
+		},
+		{
+			name: "single action first page",
+			opts: audit.ListOpts{Page: 1, Limit: 1, Actions: []audit.Action{audit.CreateToken}},
+			want: []audit.Log{logs[2]}, total: 2, totalPages: 2,
+		},
+		{
+			name: "single action second page",
+			opts: audit.ListOpts{Page: 2, Limit: 1, Actions: []audit.Action{audit.CreateToken}},
+			want: []audit.Log{logs[0]}, total: 2, totalPages: 2,
+		},
+		{
+			name: "multiple actions",
+			opts: audit.ListOpts{
+				Page:    1,
+				Limit:   10,
+				Actions: []audit.Action{audit.CreateToken, audit.DeleteToken},
+			},
+			want:       []audit.Log{logs[3], logs[2], logs[0]},
+			total:      3,
+			totalPages: 1,
+		},
+		{
+			name: "no matching action",
+			opts: audit.ListOpts{Page: 1, Limit: 10, Actions: []audit.Action{"unknown"}},
+			want: []audit.Log{}, total: 0, totalPages: 0,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := service.List(t.Context(), tt.opts)
+			require.NoError(t, err)
+			require.NotNil(t, result)
+			assert.Equal(t, tt.opts.Page, result.Page)
+			assert.Equal(t, tt.opts.Limit, result.Limit)
+			assert.Equal(t, tt.total, result.Total)
+			assert.Equal(t, tt.totalPages, result.TotalPages)
+			require.Len(t, result.Data, len(tt.want))
+			for i, want := range tt.want {
+				assert.Equal(t, want.ID, result.Data[i].ID)
+				assert.Equal(t, want.Action, result.Data[i].Action)
+			}
+		})
+	}
+}
+
 type auditTokenRepo struct{}
 
 func (auditTokenRepo) Validate(_ context.Context, token string) error {

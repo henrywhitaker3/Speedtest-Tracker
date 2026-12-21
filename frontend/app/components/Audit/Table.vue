@@ -1,9 +1,22 @@
 <template>
   <UCard>
     <div class="flex flex-col gap-2">
-      <h2 class="text-lg font-semibold">
-        Audit Logs
-      </h2>
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-lg font-semibold">
+          Audit Logs
+        </h2>
+        <UDropdownMenu
+          :items="actionItems"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            :label="selectedActions.length ? `Actions (${selectedActions.length})` : 'All actions'"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-chevron-down"
+          />
+        </UDropdownMenu>
+      </div>
       <LoadingTable
         v-if="loading"
         :count="5"
@@ -48,8 +61,24 @@
 
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import { listAuditLogs, type AuditLog, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog as Paginated } from '~/client'
+import { AuditAction, listAuditLogs, type AuditLog, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog as Paginated } from '~/client'
 import RelativeDate from '../RelativeDate.vue'
+
+const selectedActions = ref<AuditAction[]>([])
+const actionItems = computed(() => Object.values(AuditAction).map(action => ({
+  label: action,
+  type: 'checkbox' as const,
+  checked: selectedActions.value.includes(action),
+  onUpdateChecked(checked: boolean) {
+    selectedActions.value = checked
+      ? [...selectedActions.value, action]
+      : selectedActions.value.filter(selected => selected !== action)
+    page.value = 1
+  },
+  onSelect(event: Event) {
+    event.preventDefault()
+  }
+})))
 
 const pageSize = 15
 const page = ref(1)
@@ -57,21 +86,27 @@ const data = ref<Paginated>()
 const loading = ref(true)
 const error = ref(false)
 
+let requestId = 0
+
 const refresh = async () => {
+  const currentRequest = ++requestId
   loading.value = true
   error.value = false
   try {
-    const result = await listAuditLogs({ query: { page: page.value, limit: pageSize }, throwOnError: true })
-    data.value = result.data
+    const result = await listAuditLogs({
+      query: { page: page.value, limit: pageSize, actions: selectedActions.value.length ? selectedActions.value : undefined },
+      throwOnError: true
+    })
+    if (currentRequest === requestId) data.value = result.data
   } catch {
-    error.value = true
+    if (currentRequest === requestId) error.value = true
   } finally {
-    loading.value = false
+    if (currentRequest === requestId) loading.value = false
   }
 }
 
 onMounted(refresh)
-watch(page, refresh)
+watch([page, selectedActions], refresh)
 
 const columns: TableColumn<AuditLog>[] = [
   { accessorKey: 'action', header: 'Action', cell: ({ row }) => row.original.action ?? '-' },

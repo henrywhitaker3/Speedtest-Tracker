@@ -23,8 +23,9 @@ type listHandler struct {
 }
 
 type ListRequest struct {
-	Page  int `query:"page"  default:"1"  description:"The page number of the results"`
-	Limit int `query:"limit" default:"25" description:"The number of rows per page"`
+	Page    int            `query:"page"  default:"1"  description:"The page number of the results"`
+	Limit   int            `query:"limit" default:"25" description:"The number of rows per page"`
+	Actions []audit.Action `query:"actions" required:"false" description:"Filter the logs based on action"`
 }
 
 func (l *listHandler) Handler() handlers.Handler[ListRequest, database.Pagination[audit.Log]] {
@@ -33,8 +34,9 @@ func (l *listHandler) Handler() handlers.Handler[ListRequest, database.Paginatio
 		defer span.End()
 
 		logs, err := l.lister.List(ctx, audit.ListOpts{
-			Page:  req.Page,
-			Limit: req.Limit,
+			Page:    req.Page,
+			Limit:   req.Limit,
+			Actions: req.Actions,
 		})
 		if err != nil {
 			return nil, httperrors.Stack(err)

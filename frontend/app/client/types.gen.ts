@@ -4,9 +4,21 @@ export type ClientOptions = {
     baseUrl: 'http://localhost:8080' | (string & {});
 };
 
-export type AuditAction = 'Create Token' | 'Delete Token' | 'Run Test';
+export const AuditAction = {
+    CREATE_TOKEN: 'Create Token',
+    DELETE_TOKEN: 'Delete Token',
+    RUN_TEST: 'Run Test'
+} as const;
 
-export type AuditActorType = 'user' | 'token' | 'system';
+export type AuditAction = typeof AuditAction[keyof typeof AuditAction];
+
+export const AuditActorType = {
+    USER: 'user',
+    TOKEN: 'token',
+    SYSTEM: 'system'
+} as const;
+
+export type AuditActorType = typeof AuditActorType[keyof typeof AuditActorType];
 
 export type AuditLog = {
     action?: AuditAction;
@@ -86,7 +98,9 @@ export type ConfigHistoricalWeatherBackfillResponse = {
     job_id?: string;
 };
 
-export type ConfigHistoricalWeatherProvider = 'apifreaks';
+export const ConfigHistoricalWeatherProvider = { APIFREAKS: 'apifreaks' } as const;
+
+export type ConfigHistoricalWeatherProvider = typeof ConfigHistoricalWeatherProvider[keyof typeof ConfigHistoricalWeatherProvider];
 
 export type ConfigHistoricalWeatherResponse = {
     enabled?: boolean;
@@ -111,19 +125,35 @@ export type ConfigNotification = {
     url?: string;
 };
 
-export type ConfigNotificationKind = 'healthcheck' | 'webhook';
+export const ConfigNotificationKind = { HEALTHCHECK: 'healthcheck', WEBHOOK: 'webhook' } as const;
 
-export type ConfigNotificationPhase = 'pre-run' | 'post-run';
+export type ConfigNotificationKind = typeof ConfigNotificationKind[keyof typeof ConfigNotificationKind];
+
+export const ConfigNotificationPhase = { PRE_RUN: 'pre-run', POST_RUN: 'post-run' } as const;
+
+export type ConfigNotificationPhase = typeof ConfigNotificationPhase[keyof typeof ConfigNotificationPhase];
 
 export type ConfigNotifications = Array<ConfigNotification>;
 
-export type ConfigPingMode = 'http' | 'tcp' | 'icmp';
+export const ConfigPingMode = {
+    HTTP: 'http',
+    TCP: 'tcp',
+    ICMP: 'icmp'
+} as const;
 
-export type ConfigProvider = 'ookla-cli' | 'ookla-native';
+export type ConfigPingMode = typeof ConfigPingMode[keyof typeof ConfigPingMode];
 
-export type ConfigTestMode = 'http' | 'tcp';
+export const ConfigProvider = { OOKLA_CLI: 'ookla-cli', OOKLA_NATIVE: 'ookla-native' } as const;
 
-export type ConfigWeatherProvider = 'openweathermap';
+export type ConfigProvider = typeof ConfigProvider[keyof typeof ConfigProvider];
+
+export const ConfigTestMode = { HTTP: 'http', TCP: 'tcp' } as const;
+
+export type ConfigTestMode = typeof ConfigTestMode[keyof typeof ConfigTestMode];
+
+export const ConfigWeatherProvider = { OPENWEATHERMAP: 'openweathermap' } as const;
+
+export type ConfigWeatherProvider = typeof ConfigWeatherProvider[keyof typeof ConfigWeatherProvider];
 
 export type ConfigWeatherResponse = {
     enabled?: boolean;
@@ -340,7 +370,18 @@ export type WeatherWeatherData = {
     wind_speed?: number;
 };
 
-export type WorkflowStepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'compensating' | 'compensated' | 'compensation-failed';
+export const WorkflowStepStatus = {
+    PENDING: 'pending',
+    RUNNING: 'running',
+    COMPLETED: 'completed',
+    FAILED: 'failed',
+    SKIPPED: 'skipped',
+    COMPENSATING: 'compensating',
+    COMPENSATED: 'compensated',
+    COMPENSATION_FAILED: 'compensation-failed'
+} as const;
+
+export type WorkflowStepStatus = typeof WorkflowStepStatus[keyof typeof WorkflowStepStatus];
 
 export type CompatLatestData = {
     body?: never;
@@ -393,6 +434,10 @@ export type ListAuditLogsData = {
          * The number of rows per page
          */
         limit?: number;
+        /**
+         * Filter the logs based on action
+         */
+        actions?: Array<AuditAction>;
     };
     url: '/v1/audit';
 };

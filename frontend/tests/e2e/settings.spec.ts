@@ -257,3 +257,29 @@ test('does not load audit logs without an admin role', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Audit Logs' })).toHaveCount(0)
   expect(auditRequests).toBe(0)
 })
+
+test('filters audit logs by multiple actions and resets pagination', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', route => route.fulfill({ json: [] }))
+  const requests: { page: string | null, actions: string[] }[] = []
+  await page.route('**/v1/audit?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    requests.push({ page: params.get('page'), actions: params.getAll('actions') })
+    await route.fulfill({ json: { data: [], page: Number(params.get('page')), limit: 15, total_pages: 2, total_rows: 16 } })
+  })
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Page 2' }).click()
+  await expect.poll(() => requests.at(-1)?.page).toBe('2')
+  await page.getByRole('button', { name: 'All actions' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Create Token' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: ['Create Token'] })
+  await page.getByRole('menuitemcheckbox', { name: 'Run Test' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: ['Create Token', 'Run Test'] })
+  await page.getByRole('menuitemcheckbox', { name: 'Create Token' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Run Test' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: [] })
+})
