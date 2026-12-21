@@ -10,7 +10,8 @@ export const AuditAction = {
     RUN_TEST: 'Run Test',
     BACKFILL_WEATHER_DATA: 'Backfill Weather Data',
     RESTORE_RESULTS: 'Restore Results',
-    PURGE_ERRORS: 'Purge Errors'
+    PURGE_ERRORS: 'Purge Errors',
+    PURGE_EXPIRED_RESULTS: 'Purge Expired Results'
 } as const;
 
 export type AuditAction = typeof AuditAction[keyof typeof AuditAction];
