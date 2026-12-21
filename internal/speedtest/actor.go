@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/italypaleale/francis/actor"
 	"github.com/italypaleale/francis/builtin/workflow"
@@ -20,6 +21,7 @@ type RegisterActorOpts struct {
 	Lister       lister
 	Notifier     notifier
 	Weather      weather.Provider
+	Logger       audit.Logger
 }
 
 func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
@@ -41,6 +43,7 @@ func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 		opts.CronjobRepo,
 		workflow.Service(opts.Host.Service()),
 		opts.Schedule,
+		opts.Logger,
 	)
 	if err != nil {
 		return nil, err

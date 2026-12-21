@@ -121,6 +121,7 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("register weather actors: %w", err)
 	}
 
+	logger := audit.NewService(db)
 	workflow, err := speedtest.RegisterActor(speedtest.RegisterActorOpts{
 		Host:         host,
 		Runner:       tester,
@@ -130,6 +131,7 @@ func Bootstrap(
 		Schedule:     conf.Schedule,
 		Notifier:     host.Service(),
 		Weather:      weatherProvider,
+		Logger:       logger,
 	})
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("register ookla actors: %w", err)
@@ -154,8 +156,6 @@ func Bootstrap(
 			return nil, nil, nil, fmt.Errorf("register auth actor: %w", err)
 		}
 	}
-
-	logger := audit.NewService(db)
 
 	http, err := api.New(
 		version,
