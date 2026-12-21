@@ -21,6 +21,18 @@ const (
 	RunTest     Action = "Run Test"
 )
 
+func (a Action) JSONSchema() (jsonschema.Schema, error) {
+	schema := jsonschema.Schema{}
+	schema.AddType(jsonschema.String)
+	schema.Enum = append(
+		schema.Enum,
+		string(CreateToken),
+		string(DeleteToken),
+		string(RunTest),
+	)
+	return schema, nil
+}
+
 type ActorType string
 
 const (
@@ -50,12 +62,44 @@ type Log struct {
 	Actor *string `json:"actor"`
 }
 
+func (l Log) TableName() string {
+	return "audit_logs"
+}
+
 type Service struct {
 	db *gorm.DB
 }
 
 func NewService(db *gorm.DB) *Service {
 	return &Service{db: db}
+}
+
+type ListOpts struct {
+	Page  int
+	Limit int
+}
+
+func (s *Service) List(ctx context.Context, opts ListOpts) (*database.Pagination[Log], error) {
+	out := &database.Pagination[Log]{
+		Page:  opts.Page,
+		Limit: opts.Limit,
+	}
+	paginator, err := database.Paginate(ctx, out, s.db)
+	if err != nil {
+		return nil, fmt.Errorf("build audit logs paginator: %w", err)
+	}
+
+	results, err := gorm.G[Log](
+		s.db,
+	).Scopes(paginator).
+		Order("id DESC").
+		Find(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list audit logs paginated: %w", err)
+	}
+	out.Data = results
+
+	return out, nil
 }
 
 func (s *Service) Log(ctx context.Context, action Action) (Log, error) {

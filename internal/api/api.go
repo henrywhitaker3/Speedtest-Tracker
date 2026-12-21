@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-playground/validator/v10"
+	auditapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/audit"
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/compat"
 	configapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/config"
@@ -43,7 +44,7 @@ func New(
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	serverLister intspeedtest.Provider,
-	logger audit.Logger,
+	logger *audit.Service,
 ) (*http.HTTP, error) {
 	openapiOpts := openapiOpts(version, conf.App.URL)
 	mut := specMutations()
@@ -86,7 +87,7 @@ func New(
 		h.Use(middleware)
 	}
 	h.Use(audit.LogAction(logger, auditLogRoutes()))
-	if err := registerRoutes(h, db, host, runner, conf); err != nil {
+	if err := registerRoutes(h, db, host, runner, conf, logger); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -171,6 +172,7 @@ func authRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodGet, Path: "/v1/audit"},
 	}
 }
 
@@ -187,6 +189,7 @@ func adminRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodGet, Path: "/v1/audit"},
 	}
 }
 
@@ -225,6 +228,7 @@ func registerRoutes(
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	conf *config.Config,
+	logger *audit.Service,
 ) error {
 	if err := authapi.RegisterRoutes(h, host, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
@@ -248,6 +252,7 @@ func registerRoutes(
 	configapi.RegisterRoutes(h, conf, host.Service(), provider)
 	restore.Register(h, db)
 	compat.Register(h, db)
+	auditapi.RegisterRoutes(h, logger)
 	return nil
 }
 

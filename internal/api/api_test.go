@@ -12,8 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	auditapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/audit"
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
+	windowhttp "github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 )
@@ -33,6 +37,7 @@ func TestAuthMiddlewareRouteConfiguration(t *testing.T) {
 		{method: http.MethodDelete, path: "/v1/auth/tokens/:id", auth: true, adminOnly: true},
 		{method: http.MethodGet, path: "/v1/config/notifications", auth: true, adminOnly: true},
 		{method: http.MethodGet, path: "/v1/config/servers", auth: true, adminOnly: true},
+		{method: http.MethodGet, path: "/v1/audit", auth: true, adminOnly: true},
 		{method: http.MethodGet, path: "/v1/speedtest/latest"},
 	}
 
@@ -46,6 +51,95 @@ func TestAuthMiddlewareRouteConfiguration(t *testing.T) {
 			)
 		})
 	}
+}
+
+func TestAuditEndpointAccess(t *testing.T) {
+	tests := []struct {
+		name           string
+		authEnabled    bool
+		withCookie     bool
+		withToken      bool
+		groups         []string
+		wantStatus     int
+		wantListCalled bool
+	}{
+		{
+			name:        "rejects unauthenticated requests",
+			authEnabled: true,
+			wantStatus:  http.StatusUnauthorized,
+		},
+		{
+			name:        "rejects non-admin users",
+			authEnabled: true,
+			withCookie:  true,
+			groups:      []string{"users"},
+			wantStatus:  http.StatusForbidden,
+		},
+		{
+			name:        "rejects API tokens",
+			authEnabled: true,
+			withToken:   true,
+			wantStatus:  http.StatusForbidden,
+		},
+		{
+			name:           "allows admins",
+			authEnabled:    true,
+			withCookie:     true,
+			groups:         []string{"speedtest-admins"},
+			wantStatus:     http.StatusOK,
+			wantListCalled: true,
+		},
+		{
+			name:           "allows requests when auth is disabled",
+			wantStatus:     http.StatusOK,
+			wantListCalled: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lister := &auditAccessLister{}
+			h := windowhttp.New(windowhttp.HTTPOpts{})
+			for _, middleware := range authapi.Middleware(authapi.MiddlewareOpts{
+				Enabled:     tt.authEnabled,
+				Service:     &notificationsSessionServiceStub{groups: tt.groups},
+				TokenRepo:   auditAccessTokenRepo{},
+				AdminGroup:  "speedtest-admins",
+				Routes:      authRoutes(),
+				AdminRoutes: adminRoutes(),
+			}) {
+				h.Use(middleware)
+			}
+			auditapi.RegisterRoutes(h, lister)
+			req := httptest.NewRequest(http.MethodGet, "/v1/audit", nil)
+			if tt.withCookie {
+				req.AddCookie(&http.Cookie{Name: authapi.SessionCookieName, Value: "session-id"})
+			}
+			if tt.withToken {
+				req.Header.Set(echo.HeaderAuthorization, "Bearer valid-token")
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			assert.Equal(t, tt.wantStatus, rec.Code)
+			assert.Equal(t, tt.wantListCalled, lister.called)
+		})
+	}
+}
+
+type auditAccessLister struct {
+	called bool
+}
+
+func (l *auditAccessLister) List(
+	context.Context, audit.ListOpts,
+) (*database.Pagination[audit.Log], error) {
+	l.called = true
+	return &database.Pagination[audit.Log]{Data: []audit.Log{}}, nil
+}
+
+type auditAccessTokenRepo struct{}
+
+func (auditAccessTokenRepo) Validate(context.Context, string) error {
+	return nil
 }
 
 func TestNotificationsEndpointAccess(t *testing.T) {
