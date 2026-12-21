@@ -11,6 +11,7 @@ import (
 
 	internalaudit "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
+	"github.com/henrywhitaker3/ctxgen"
 	windowhttp "github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,9 +22,15 @@ func TestListAuditLogs(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, internalaudit.Register(db))
 	service := internalaudit.NewService(db)
-	first, err := service.Log(t.Context(), internalaudit.CreateToken)
+	first, err := service.Log(
+		ctxgen.WithValue(t.Context(), "actor", "user"),
+		internalaudit.CreateToken,
+	)
 	require.NoError(t, err)
-	second, err := service.Log(t.Context(), internalaudit.DeleteToken)
+	second, err := service.Log(
+		ctxgen.WithValue(t.Context(), "actor", "token"),
+		internalaudit.DeleteToken,
+	)
 	require.NoError(t, err)
 	third, err := service.Log(t.Context(), internalaudit.RunTest)
 	require.NoError(t, err)
@@ -37,6 +44,7 @@ func TestListAuditLogs(t *testing.T) {
 		page       int
 		limit      int
 		totalPages int
+		total      int64
 		want       []internalaudit.Log
 	}{
 		{
@@ -44,6 +52,7 @@ func TestListAuditLogs(t *testing.T) {
 			page:       1,
 			limit:      25,
 			totalPages: 1,
+			total:      3,
 			want:       []internalaudit.Log{third, second, first},
 		},
 		{
@@ -52,6 +61,7 @@ func TestListAuditLogs(t *testing.T) {
 			page:       1,
 			limit:      2,
 			totalPages: 2,
+			total:      3,
 			want:       []internalaudit.Log{third, second},
 		},
 		{
@@ -60,6 +70,7 @@ func TestListAuditLogs(t *testing.T) {
 			page:       2,
 			limit:      2,
 			totalPages: 2,
+			total:      3,
 			want:       []internalaudit.Log{first},
 		},
 		{
@@ -68,7 +79,37 @@ func TestListAuditLogs(t *testing.T) {
 			page:       3,
 			limit:      2,
 			totalPages: 2,
+			total:      3,
 			want:       []internalaudit.Log{},
+		},
+		{
+			name: "filter actor types", query: "?actor_types=user&actor_types=token",
+			page: 1, limit: 25, total: 2, totalPages: 1,
+			want: []internalaudit.Log{second, first},
+		},
+		{
+			name: "combine action and actor type", query: "?actions=Delete+Token&actor_types=token",
+			page: 1, limit: 25, total: 1, totalPages: 1,
+			want: []internalaudit.Log{second},
+		},
+		{
+			name: "combined filters do not match", query: "?actions=Delete+Token&actor_types=user",
+			page: 1, limit: 25, total: 0, totalPages: 0,
+			want: []internalaudit.Log{},
+		},
+		{
+			name:       "paginate filtered actors",
+			query:      "?actor_types=user&actor_types=token&page=2&limit=1",
+			page:       2,
+			limit:      1,
+			total:      2,
+			totalPages: 2,
+			want:       []internalaudit.Log{first},
+		},
+		{
+			name: "unknown actor type", query: "?actor_types=unknown",
+			page: 1, limit: 25, total: 0, totalPages: 0,
+			want: []internalaudit.Log{},
 		},
 	}
 
@@ -82,7 +123,7 @@ func TestListAuditLogs(t *testing.T) {
 			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
 			assert.Equal(t, tt.page, got.Page)
 			assert.Equal(t, tt.limit, got.Limit)
-			assert.EqualValues(t, 3, got.Total)
+			assert.Equal(t, tt.total, got.Total)
 			assert.Equal(t, tt.totalPages, got.TotalPages)
 			require.Len(t, got.Data, len(tt.want))
 			for i, want := range tt.want {

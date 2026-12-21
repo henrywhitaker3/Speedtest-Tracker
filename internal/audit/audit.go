@@ -85,9 +85,10 @@ func NewService(db *gorm.DB) *Service {
 }
 
 type ListOpts struct {
-	Page    int
-	Limit   int
-	Actions []Action
+	Page       int
+	Limit      int
+	Actions    []Action
+	ActorTypes []ActorType
 }
 
 func (s *Service) List(ctx context.Context, opts ListOpts) (*database.Pagination[Log], error) {
@@ -98,6 +99,9 @@ func (s *Service) List(ctx context.Context, opts ListOpts) (*database.Pagination
 	builder := gorm.G[Log](s.db).Scopes()
 	if len(opts.Actions) > 0 {
 		builder = builder.Where("action IN ?", opts.Actions)
+	}
+	if len(opts.ActorTypes) > 0 {
+		builder = builder.Where("actor_type IN ?", opts.ActorTypes)
 	}
 	paginator, err := database.PaginateQuery(ctx, out, builder)
 	if err != nil {

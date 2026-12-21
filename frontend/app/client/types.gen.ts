@@ -446,6 +446,10 @@ export type ListAuditLogsData = {
          * Filter the logs based on action
          */
         actions?: Array<AuditAction>;
+        /**
+         * Filter the logs based on actor type
+         */
+        actor_types?: Array<AuditActorType>;
     };
     url: '/v1/audit';
 };

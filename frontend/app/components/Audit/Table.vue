@@ -5,17 +5,30 @@
         <h2 class="text-lg font-semibold">
           Audit Logs
         </h2>
-        <UDropdownMenu
-          :items="actionItems"
-          :content="{ align: 'end' }"
-        >
-          <UButton
-            :label="selectedActions.length ? `Actions (${selectedActions.length})` : 'All actions'"
-            color="neutral"
-            variant="outline"
-            trailing-icon="i-lucide-chevron-down"
-          />
-        </UDropdownMenu>
+        <div class="flex flex-wrap gap-2">
+          <UDropdownMenu
+            :items="actionItems"
+            :content="{ align: 'end' }"
+          >
+            <UButton
+              :label="selectedActions.length ? `Actions (${selectedActions.length})` : 'All actions'"
+              color="neutral"
+              variant="outline"
+              trailing-icon="i-lucide-chevron-down"
+            />
+          </UDropdownMenu>
+          <UDropdownMenu
+            :items="actorTypeItems"
+            :content="{ align: 'end' }"
+          >
+            <UButton
+              :label="selectedActorTypes.length ? `Actor types (${selectedActorTypes.length})` : 'All actor types'"
+              color="neutral"
+              variant="outline"
+              trailing-icon="i-lucide-chevron-down"
+            />
+          </UDropdownMenu>
+        </div>
       </div>
       <LoadingTable
         v-if="loading && !data"
@@ -62,11 +75,12 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import type { TableColumn } from '@nuxt/ui'
-import { AuditAction, listAuditLogs, type AuditLog, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog as Paginated } from '~/client'
+import { AuditAction, AuditActorType, listAuditLogs, type AuditLog, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog as Paginated } from '~/client'
 import RelativeDate from '../RelativeDate.vue'
 import { useRefreshAduitLog } from '~/events/audit'
 
 const selectedActions = ref<AuditAction[]>([])
+const selectedActorTypes = ref<AuditActorType[]>([])
 const actionItems = computed(() => Object.values(AuditAction).map(action => ({
   label: action,
   type: 'checkbox' as const,
@@ -75,6 +89,21 @@ const actionItems = computed(() => Object.values(AuditAction).map(action => ({
     selectedActions.value = checked
       ? [...selectedActions.value, action]
       : selectedActions.value.filter(selected => selected !== action)
+    page.value = 1
+  },
+  onSelect(event: Event) {
+    event.preventDefault()
+  }
+})))
+
+const actorTypeItems = computed(() => Object.values(AuditActorType).map(actorType => ({
+  label: actorType,
+  type: 'checkbox' as const,
+  checked: selectedActorTypes.value.includes(actorType),
+  onUpdateChecked(checked: boolean) {
+    selectedActorTypes.value = checked
+      ? [...selectedActorTypes.value, actorType]
+      : selectedActorTypes.value.filter(selected => selected !== actorType)
     page.value = 1
   },
   onSelect(event: Event) {
@@ -96,7 +125,12 @@ const refresh = async () => {
   error.value = false
   try {
     const result = await listAuditLogs({
-      query: { page: page.value, limit: pageSize, actions: selectedActions.value.length ? selectedActions.value : undefined },
+      query: {
+        page: page.value,
+        limit: pageSize,
+        actions: selectedActions.value.length ? selectedActions.value : undefined,
+        actor_types: selectedActorTypes.value.length ? selectedActorTypes.value : undefined
+      },
       throwOnError: true
     })
     if (currentRequest === requestId) data.value = result.data
@@ -108,7 +142,7 @@ const refresh = async () => {
 }
 
 onMounted(refresh)
-watch([page, selectedActions], refresh)
+watch([page, selectedActions, selectedActorTypes], refresh)
 useRefreshAduitLog().on(() => {
   void refresh()
 })
