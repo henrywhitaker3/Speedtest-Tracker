@@ -15,6 +15,7 @@ import (
 	configapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/restore"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/speedtest"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	intspeedtest "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
@@ -42,6 +43,7 @@ func New(
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	serverLister intspeedtest.Provider,
+	logger audit.Logger,
 ) (*http.HTTP, error) {
 	openapiOpts := openapiOpts(version, conf.App.URL)
 	mut := specMutations()
@@ -83,6 +85,7 @@ func New(
 	}) {
 		h.Use(middleware)
 	}
+	h.Use(audit.LogAction(logger, auditLogRoutes()))
 	if err := registerRoutes(h, db, host, runner, conf); err != nil {
 		return nil, err
 	}
@@ -197,6 +200,23 @@ func staticMiddleware(root string) echo.MiddlewareFunc {
 				strings.HasPrefix(path, "/docs") || strings.HasPrefix(path, "/api")
 		},
 	})
+}
+
+func auditLogRoutes() map[audit.Route]audit.Action {
+	return map[audit.Route]audit.Action{
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/auth/tokens",
+		}: audit.CreateToken,
+		{
+			Method: stdhttp.MethodDelete,
+			Path:   "/v1/auth/tokens/:id",
+		}: audit.DeleteToken,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/speedtest/run",
+		}: audit.RunTest,
+	}
 }
 
 func registerRoutes(

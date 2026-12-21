@@ -129,6 +129,7 @@ func TestNotificationsEndpointAccess(t *testing.T) {
 
 type notificationsSessionServiceStub struct {
 	groups []string
+	email  string
 }
 
 func (s *notificationsSessionServiceStub) Invoke(
@@ -139,15 +140,19 @@ func (s *notificationsSessionServiceStub) Invoke(
 	_ any,
 	_ ...actor.InvokeOption,
 ) (actor.Envelope, error) {
-	return notificationsSessionEnvelope{groups: s.groups}, nil
+	return notificationsSessionEnvelope{groups: s.groups, email: s.email}, nil
 }
 
 type notificationsSessionEnvelope struct {
 	groups []string
+	email  string
 }
 
 func (e notificationsSessionEnvelope) Decode(into any) error {
-	*into.(*authactor.AuthenticateResult) = authactor.AuthenticateResult{Groups: e.groups}
+	*into.(*authactor.AuthenticateResult) = authactor.AuthenticateResult{
+		Groups: e.groups,
+		Email:  e.email,
+	}
 	return nil
 }
 

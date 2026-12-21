@@ -12,6 +12,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/go-telegram/bot"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
@@ -60,6 +61,9 @@ func Bootstrap(
 	}
 	if err := weather.RegisterDB(db); err != nil {
 		return nil, nil, nil, fmt.Errorf("register weather models: %w", err)
+	}
+	if err := audit.Register(db); err != nil {
+		return nil, nil, nil, fmt.Errorf("register audit models: %w", err)
 	}
 
 	host, err := runtime(conf.Database, conf.Runtime)
@@ -151,6 +155,8 @@ func Bootstrap(
 		}
 	}
 
+	logger := audit.NewService(db)
+
 	http, err := api.New(
 		version,
 		conf,
@@ -158,6 +164,7 @@ func Bootstrap(
 		host,
 		workflow,
 		provider,
+		logger,
 	)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create api handler: %w", err)
