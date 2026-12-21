@@ -4,6 +4,20 @@ export type ClientOptions = {
     baseUrl: 'http://localhost:8080' | (string & {});
 };
 
+export type AuditAction = 'Create Token' | 'Delete Token' | 'Run Test';
+
+export type AuditActorType = 'user' | 'token' | 'system';
+
+export type AuditLog = {
+    action?: AuditAction;
+    actor?: string | null;
+    actor_type?: AuditActorType;
+    created_at?: string;
+    deleted_at?: GormDeletedAt;
+    id?: UuidUuid;
+    updated_at?: string;
+};
+
 export type AuthCreateTokenRequest = {
     /**
      * The name to identify the token by
@@ -121,6 +135,14 @@ export type ConfigWeatherResponse = {
 
 export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalApiSpeedtestResult = {
     data?: Array<SpeedtestResult> | null;
+    limit?: number;
+    page?: number;
+    total_pages?: number;
+    total_rows?: number;
+};
+
+export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog = {
+    data?: Array<AuditLog> | null;
     limit?: number;
     page?: number;
     total_pages?: number;
@@ -358,6 +380,54 @@ export type CompatLatestResponses = {
 };
 
 export type CompatLatestResponse2 = CompatLatestResponses[keyof CompatLatestResponses];
+
+export type ListAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page number of the results
+         */
+        page?: number;
+        /**
+         * The number of rows per page
+         */
+        limit?: number;
+    };
+    url: '/v1/audit';
+};
+
+export type ListAuditLogsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: HttpErrorJson;
+    /**
+     * Forbidden
+     */
+    403: HttpErrorJson;
+    /**
+     * Not Found
+     */
+    404: HttpErrorJson;
+    /**
+     * Unprocessable Entity
+     */
+    422: {
+        [key: string]: string;
+    };
+};
+
+export type ListAuditLogsError = ListAuditLogsErrors[keyof ListAuditLogsErrors];
+
+export type ListAuditLogsResponses = {
+    /**
+     * OK
+     */
+    200: DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog;
+};
+
+export type ListAuditLogsResponse = ListAuditLogsResponses[keyof ListAuditLogsResponses];
 
 export type ListTokensData = {
     body?: never;

@@ -51,11 +51,14 @@
     <SettingsNotifications />
 
     <TokensTable v-if="configStore.authEnabled()" />
+
+    <AuditTable v-if="auth.isAdmin()" />
   </div>
 </template>
 
 <script setup lang="ts">
 const configStore = useConfigStore()
+const auth = useAuthStore()
 const isLoading = ref(true)
 const error = ref<string>()
 

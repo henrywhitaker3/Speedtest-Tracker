@@ -212,3 +212,48 @@ test('shows placeholders for missing weather coordinates and hides disabled weat
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Weather', exact: true })).toHaveCount(0)
 })
+
+test('shows paginated audit logs to admins after tokens', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', route => route.fulfill({ json: [] }))
+  const requestedPages: string[] = []
+  await page.route('**/v1/audit?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    requestedPages.push(`${params.get('page')}:${params.get('limit')}`)
+    const second = params.get('page') === '2'
+    await route.fulfill({ json: {
+      data: [{ action: second ? 'Delete Token' : 'Create Token', actor: second ? 'Bob' : 'Alice', actor_type: 'user', created_at: '2026-10-25T10:00:00Z' }],
+      page: second ? 2 : 1,
+      limit: 15,
+      total_pages: 2,
+      total_rows: 16
+    } })
+  })
+
+  await page.goto('/settings')
+  const headings = page.getByRole('heading')
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toBeVisible()
+  const headingNames = (await headings.allTextContents()).map(name => name.trim())
+  expect(headingNames).toEqual(expect.arrayContaining(['Tokens', 'Audit Logs']))
+  expect(headingNames.indexOf('Tokens')).toBeLessThan(headingNames.indexOf('Audit Logs'))
+  await expect(page.getByText('Alice')).toBeVisible()
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page.getByText('Bob')).toBeVisible()
+  expect(requestedPages).toEqual(['1:15', '2:15'])
+})
+
+test('does not load audit logs without an admin role', async ({ page }) => {
+  await mockApi(page)
+  let auditRequests = 0
+  await page.route('**/v1/audit**', async (route) => {
+    auditRequests++
+    await route.fulfill({ json: {} })
+  })
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toHaveCount(0)
+  expect(auditRequests).toBe(0)
+})
