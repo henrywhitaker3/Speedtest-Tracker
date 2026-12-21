@@ -3,6 +3,7 @@ package audit
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
@@ -10,6 +11,7 @@ import (
 	"github.com/henrywhitaker3/ctxgen"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
 	"github.com/swaggest/jsonschema-go"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -60,6 +62,8 @@ type Log struct {
 	ActorType ActorType `json:"actor_type"`
 	// Who performed the action - system, user id/email etc
 	Actor *string `json:"actor"`
+	// The item the action was performed on
+	Target *datatypes.JSON `json:"target,omitempty"`
 }
 
 func (l Log) TableName() string {
@@ -111,6 +115,13 @@ func (s *Service) Log(ctx context.Context, action Action) (Log, error) {
 		ActorType: actorType,
 		Actor:     actorDetail,
 	}
+	if val := getTarget(ctx); val != nil {
+		by, err := json.Marshal(val)
+		if err == nil {
+			log.Target = new(datatypes.JSON(by))
+		}
+	}
+
 	if err := gorm.G[Log](s.db).Create(ctx, &log); err != nil {
 		return Log{}, fmt.Errorf("store audit record: %w", err)
 	}

@@ -18,11 +18,11 @@
         </UDropdownMenu>
       </div>
       <LoadingTable
-        v-if="loading"
+        v-if="loading && !data"
         :count="5"
       />
       <div
-        v-else-if="error"
+        v-if="error"
         class="flex flex-col items-start gap-3 py-2"
       >
         <p class="text-error">
@@ -36,7 +36,7 @@
           Try again
         </UButton>
       </div>
-      <template v-else>
+      <template v-if="data">
         <UTable
           :columns="columns"
           :data="data?.data ?? []"
@@ -60,9 +60,11 @@
 </template>
 
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import type { TableColumn } from '@nuxt/ui'
 import { AuditAction, listAuditLogs, type AuditLog, type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog as Paginated } from '~/client'
 import RelativeDate from '../RelativeDate.vue'
+import { useRefreshAduitLog } from '~/events/audit'
 
 const selectedActions = ref<AuditAction[]>([])
 const actionItems = computed(() => Object.values(AuditAction).map(action => ({
@@ -107,10 +109,40 @@ const refresh = async () => {
 
 onMounted(refresh)
 watch([page, selectedActions], refresh)
+useRefreshAduitLog().on(() => {
+  void refresh()
+})
 
 const columns: TableColumn<AuditLog>[] = [
-  { accessorKey: 'action', header: 'Action', cell: ({ row }) => row.original.action ?? '-' },
-  { accessorKey: 'actor', header: 'Actor', cell: ({ row }) => row.original.actor || '-' },
+  {
+    accessorKey: 'action',
+    header: 'Action',
+    cell: ({ row }) => row.original.action ?? '-'
+  },
+  {
+    accessorKey: 'target',
+    header: 'Target',
+    cell: ({ row }) => {
+      if (!row.original.target) {
+        return '-'
+      }
+      switch (row.original.action) {
+        case 'Create Token':
+        case 'Delete Token':
+          return row.original.target.name as string
+        case 'Run Test':
+          return h(NuxtLink, {
+            to: `/results/${row.original.target.id}`,
+            class: 'hover:text-primary inline-flex cursor-pointer items-center text-green-400 dark:text-green-600'
+          }, () => row.original.target?.id as string)
+      }
+    }
+  },
+  {
+    accessorKey: 'actor',
+    header: 'Actor',
+    cell: ({ row }) => row.original.actor || '-'
+  },
   {
     accessorKey: 'actor_type',
     header: 'Actor Type',

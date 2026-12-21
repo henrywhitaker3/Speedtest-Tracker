@@ -96,7 +96,9 @@
 
 <script setup lang="ts">
 import { createToken } from '~/client'
+import { useRefreshAduitLog } from '~/events/audit'
 
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 const open = ref(false)
 const form = reactive({
   name: ''
@@ -148,6 +150,7 @@ const submit = async () => {
     }
     secret.value = resp.data.secret
     emit('created')
+    refreshAuditLog()
   } catch {
     toast.add({
       title: 'Unable to create token',

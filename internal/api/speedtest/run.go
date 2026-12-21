@@ -6,6 +6,7 @@ import (
 	"time"
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
@@ -69,6 +70,8 @@ func (r *runHandler) Handler() handlers.Handler[any, RunResponse] {
 			return nil, httperrors.Stack(err)
 		}
 		span.End()
+
+		c.SetRequest(c.Request().WithContext(audit.SetTarget(c.Request().Context(), result)))
 
 		return &RunResponse{
 			ID: result.ID,

@@ -32,6 +32,7 @@ import (
 	"github.com/swaggest/jsonschema-go"
 	"github.com/swaggest/openapi-go"
 	"github.com/swaggest/openapi-go/openapi3"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -119,6 +120,12 @@ func openapiOpts(version, publicURL string) http.OpenapiOpts {
 
 func specMutations() []http.SpecMutator {
 	return []http.SpecMutator{
+		func(r *openapi3.Reflector) {
+			schema := jsonschema.Schema{}
+			schema.AddType(jsonschema.Object)
+			schema.WithAdditionalProperties(*new(jsonschema.SchemaOrBool).WithTypeBoolean(true))
+			r.AddTypeMapping(datatypes.JSON{}, schema)
+		},
 		func(r *openapi3.Reflector) {
 			msgStatusDef := jsonschema.Schema{}
 			msgStatusDef.AddType(jsonschema.String)

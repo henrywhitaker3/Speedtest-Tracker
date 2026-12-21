@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -20,7 +21,28 @@ import (
 	windowhttp "github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
+	"github.com/swaggest/openapi-go/openapi3"
 )
+
+func TestAuditTargetOpenAPISchema(t *testing.T) {
+	r := &openapi3.Reflector{}
+	for _, mutate := range specMutations() {
+		mutate(r)
+	}
+	schema, err := r.JSONSchemaReflector().Reflect(audit.Log{})
+	require.NoError(t, err)
+	encoded, err := json.Marshal(schema)
+	require.NoError(t, err)
+	var reflected struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+		Definitions map[string]json.RawMessage `json:"definitions"`
+	}
+	require.NoError(t, json.Unmarshal(encoded, &reflected))
+	targetJSON, ok := reflected.Properties["target"]
+	require.True(t, ok)
+	assert.JSONEq(t, `{"$ref":"#/definitions/DatatypesJSON"}`, string(targetJSON))
+	assert.JSONEq(t, `{"type":"object","additionalProperties":true}`, string(reflected.Definitions["DatatypesJSON"]))
+}
 
 func TestAuthMiddlewareRouteConfiguration(t *testing.T) {
 	tests := []struct {

@@ -27,6 +27,7 @@ export type AuditLog = {
     created_at?: string;
     deleted_at?: GormDeletedAt;
     id?: UuidUuid;
+    target?: DatatypesJson;
     updated_at?: string;
 };
 
@@ -177,6 +178,10 @@ export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalA
     page?: number;
     total_pages?: number;
     total_rows?: number;
+};
+
+export type DatatypesJson = {
+    [key: string]: unknown;
 };
 
 export type GormDeletedAt = {

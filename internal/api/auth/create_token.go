@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
 	"github.com/henrywhitaker3/windowframe/v2/http/httperrors"
@@ -37,6 +38,8 @@ func (h *createHandler) Handler() handlers.Handler[CreateTokenRequest, CreateTok
 		if err != nil {
 			return nil, httperrors.Stack(err)
 		}
+
+		c.SetRequest(c.Request().WithContext(audit.SetTarget(c.Request().Context(), token)))
 
 		return &CreateTokenResponse{
 			Token:  token,
