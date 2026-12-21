@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
@@ -9,8 +10,12 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+type loginClient interface {
+	BeginLogin(ctx context.Context, sessionID string) (authactor.LoginResponse, error)
+}
+
 type loginHandler struct {
-	service actorInvoker
+	service loginClient
 }
 
 func (l *loginHandler) Handler() handlers.Handler[any, any] {
@@ -20,19 +25,9 @@ func (l *loginHandler) Handler() handlers.Handler[any, any] {
 			return nil, err
 		}
 
-		raw, err := l.service.Invoke(
-			c.Request().Context(),
-			authactor.Actor,
-			sessionID,
-			authactor.BeginLogin,
-			nil,
-		)
+		response, err := l.service.BeginLogin(c.Request().Context(), sessionID)
 		if err != nil {
 			return nil, fmt.Errorf("start login transaction: %w", err)
-		}
-		var response authactor.LoginResponse
-		if err := raw.Decode(&response); err != nil {
-			return nil, fmt.Errorf("decode login response: %w", err)
 		}
 		if response.RedirectURL == "" {
 			return nil, fmt.Errorf("decode login response: redirect URL is required")

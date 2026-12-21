@@ -12,7 +12,6 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
-	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -175,15 +174,6 @@ func (auditTokenRepo) Validate(_ context.Context, token string) error {
 
 type auditSessionInvoker struct{}
 
-func (auditSessionInvoker) Invoke(
-	context.Context, string, string, string, any, ...actor.InvokeOption,
-) (actor.Envelope, error) {
-	return auditSessionEnvelope{}, nil
-}
-
-type auditSessionEnvelope struct{}
-
-func (auditSessionEnvelope) Decode(into any) error {
-	*into.(*authactor.AuthenticateResult) = authactor.AuthenticateResult{Email: "user@example.com"}
-	return nil
+func (auditSessionInvoker) Session(context.Context, string) (authactor.AuthenticateResult, error) {
+	return authactor.AuthenticateResult{Email: "user@example.com"}, nil
 }

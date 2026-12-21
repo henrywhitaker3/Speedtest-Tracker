@@ -1,7 +1,7 @@
 package auth
 
 import (
-	"fmt"
+	"context"
 	"net/http"
 
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
@@ -9,8 +9,12 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+type sessionClient interface {
+	Session(ctx context.Context, sessionID string) (authactor.AuthenticateResult, error)
+}
+
 type sessionHandler struct {
-	service actorInvoker
+	service sessionClient
 }
 
 func (s *sessionHandler) Handler() handlers.Handler[any, authactor.AuthenticateResult] {
@@ -20,20 +24,9 @@ func (s *sessionHandler) Handler() handlers.Handler[any, authactor.AuthenticateR
 			return nil, err
 		}
 
-		raw, err := s.service.Invoke(
-			ctx.Request().Context(),
-			authactor.Actor,
-			sessionID,
-			authactor.Session,
-			nil,
-		)
+		response, err := s.service.Session(ctx.Request().Context(), sessionID)
 		if err != nil {
 			return nil, echo.NewHTTPError(http.StatusUnauthorized, "invalid or expired session")
-		}
-
-		var response authactor.AuthenticateResult
-		if err := raw.Decode(&response); err != nil {
-			return nil, fmt.Errorf("decode session response: %w", err)
 		}
 
 		return &response, nil

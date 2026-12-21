@@ -43,6 +43,7 @@ func New(
 	conf *config.Config,
 	db *gorm.DB,
 	host *local.Host,
+	authClient authapi.AuthClient,
 	runner *workflow.WorkflowService,
 	serverLister intspeedtest.Provider,
 	logger *audit.Service,
@@ -79,7 +80,7 @@ func New(
 	h.Use(staticMiddleware(conf.App.UIDir))
 	for _, middleware := range authapi.Middleware(authapi.MiddlewareOpts{
 		Enabled:     conf.Auth.Enabled,
-		Service:     host.Service(),
+		Service:     authClient,
 		TokenRepo:   auth.NewRepo(db),
 		AdminGroup:  conf.Auth.AdminGroup,
 		Routes:      authRoutes(),
@@ -88,7 +89,7 @@ func New(
 		h.Use(middleware)
 	}
 	h.Use(audit.LogAction(logger, auditLogRoutes()))
-	if err := registerRoutes(h, db, host, runner, conf, logger); err != nil {
+	if err := registerRoutes(h, db, host, authClient, runner, conf, logger); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -245,11 +246,12 @@ func registerRoutes(
 	h *http.HTTP,
 	db *gorm.DB,
 	host *local.Host,
+	client authapi.AuthClient,
 	runner *workflow.WorkflowService,
 	conf *config.Config,
 	logger *audit.Service,
 ) error {
-	if err := authapi.RegisterRoutes(h, host, db, conf); err != nil {
+	if err := authapi.RegisterRoutes(h, client, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
 	}
 	if err := speedtest.Register(h, db, host, runner); err != nil {

@@ -17,7 +17,6 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	speedtestactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
-	"github.com/italypaleale/francis/actor"
 	"github.com/italypaleale/francis/builtin/workflow"
 	"github.com/labstack/echo/v5"
 )
@@ -307,25 +306,12 @@ type runEndpointInvokerStub struct {
 	sessionCalled bool
 }
 
-func (s *runEndpointInvokerStub) Invoke(
-	_ context.Context,
-	actorType, _ string,
-	method string,
-	_ any,
-	_ ...actor.InvokeOption,
-) (actor.Envelope, error) {
-	if actorType != authactor.Actor || method != authactor.Session {
-		return nil, errors.New("unexpected actor invocation")
-	}
+func (s *runEndpointInvokerStub) Session(
+	context.Context,
+	string,
+) (authactor.AuthenticateResult, error) {
 	s.sessionCalled = true
-	return runSessionEnvelope{}, s.sessionErr
-}
-
-type runSessionEnvelope struct{}
-
-func (runSessionEnvelope) Decode(into any) error {
-	*into.(*authactor.AuthenticateResult) = authactor.AuthenticateResult{}
-	return nil
+	return authactor.AuthenticateResult{}, s.sessionErr
 }
 
 type tokenRepoStub struct {

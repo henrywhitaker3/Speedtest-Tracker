@@ -13,7 +13,6 @@ import (
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	windowhttp "github.com/henrywhitaker3/windowframe/v2/http"
-	"github.com/italypaleale/francis/actor"
 )
 
 func TestPurgeHandlerPurgesErroredResults(t *testing.T) {
@@ -122,24 +121,9 @@ type authenticatedSessionInvokerStub struct {
 	groups []string
 }
 
-func (s *authenticatedSessionInvokerStub) Invoke(
-	_ context.Context,
-	actorType, _ string,
-	method string,
-	_ any,
-	_ ...actor.InvokeOption,
-) (actor.Envelope, error) {
-	if actorType != authactor.Actor || method != authactor.Session {
-		return nil, errors.New("unexpected actor invocation")
-	}
-	return authenticatedSessionEnvelope{groups: s.groups}, nil
-}
-
-type authenticatedSessionEnvelope struct {
-	groups []string
-}
-
-func (e authenticatedSessionEnvelope) Decode(into any) error {
-	*into.(*authactor.AuthenticateResult) = authactor.AuthenticateResult{Groups: e.groups}
-	return nil
+func (s *authenticatedSessionInvokerStub) Session(
+	context.Context,
+	string,
+) (authactor.AuthenticateResult, error) {
+	return authactor.AuthenticateResult{Groups: s.groups}, nil
 }

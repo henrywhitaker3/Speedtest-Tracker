@@ -7,24 +7,16 @@ import (
 
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
-	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 )
 
-type callbackHandler struct {
-	service            actorInvoker
-	successRedirectURL string
+type callbackClient interface {
+	CompleteLogin(ctx context.Context, sessionID string, req authactor.CompleteLoginRequest) error
 }
 
-type actorInvoker interface {
-	Invoke(
-		context.Context,
-		string,
-		string,
-		string,
-		any,
-		...actor.InvokeOption,
-	) (actor.Envelope, error)
+type callbackHandler struct {
+	service            callbackClient
+	successRedirectURL string
 }
 
 // CallbackRequest contains the authorization code and CSRF state returned by
@@ -48,14 +40,12 @@ func (c *callbackHandler) Handler() handlers.Handler[CallbackRequest, any] {
 		if err != nil {
 			return nil, err
 		}
-		_, err = c.service.Invoke(
+
+		if err := c.service.CompleteLogin(
 			ctx.Request().Context(),
-			authactor.Actor,
 			sessionID,
-			authactor.CompleteLogin,
 			authactor.CompleteLoginRequest{Code: req.Code, State: req.State},
-		)
-		if err != nil {
+		); err != nil {
 			return nil, fmt.Errorf("authenticate session: %w", err)
 		}
 

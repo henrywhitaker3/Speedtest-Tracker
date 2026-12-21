@@ -40,11 +40,11 @@ func TestAdminMiddleware(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			service := &actorInvokerStub{
-				envelope: sessionEnvelope{value: authactor.AuthenticateResult{
+			service := &authClientStub{
+				session: authactor.AuthenticateResult{
 					Subject: "issuer-user-id",
 					Groups:  tt.groups,
-				}},
+				},
 			}
 			called := false
 			e := echo.New()
@@ -151,10 +151,8 @@ func TestAuthMiddlewareOptionallyAuthenticatesPublicRoute(t *testing.T) {
 			e := echo.New()
 			e.Use(Middleware(MiddlewareOpts{
 				Enabled: true,
-				Service: &actorInvokerStub{
-					envelope: sessionEnvelope{
-						value: authactor.AuthenticateResult{Groups: tt.groups},
-					},
+				Service: &authClientStub{
+					session: authactor.AuthenticateResult{Groups: tt.groups},
 				},
 				AdminGroup: "speedtest-admins",
 			})...)

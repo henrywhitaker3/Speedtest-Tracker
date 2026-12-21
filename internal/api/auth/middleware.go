@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 
-	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/ctxgen"
 	"github.com/henrywhitaker3/windowframe/v2/log"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
@@ -127,7 +126,7 @@ type AuthMiddlewareOpts struct {
 	// Routes are a slice of routes that MUST be authenticated
 	Routes ProtectedRoutes
 
-	Service    actorInvoker
+	Service    sessionClient
 	TokenRepo  tokenRepo
 	AdminGroup string
 }
@@ -136,7 +135,7 @@ type AuthMiddlewareOpts struct {
 type MiddlewareOpts struct {
 	Enabled bool
 
-	Service     actorInvoker
+	Service     sessionClient
 	TokenRepo   tokenRepo
 	AdminGroup  string
 	Routes      ProtectedRoutes
@@ -237,7 +236,7 @@ func handleTokenAuth(c *echo.Context, token string, repo tokenRepo) error {
 func handleSessionAuth(
 	ctx context.Context,
 	c *echo.Context,
-	service actorInvoker,
+	service sessionClient,
 	adminGroup string,
 ) error {
 	sessionID, err := cookieValue(c, SessionCookieName)
@@ -245,31 +244,19 @@ func handleSessionAuth(
 		return err
 	}
 
-	sessionRaw, err := service.Invoke(
-		ctx,
-		authactor.Actor,
-		sessionID,
-		authactor.Session,
-		nil,
-	)
+	session, err := service.Session(ctx, sessionID)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid or expired session")
 	}
 
-	if sessionRaw != nil {
-		var session authactor.AuthenticateResult
-		if err := sessionRaw.Decode(&session); err != nil {
-			return fmt.Errorf("decode auth session: %w", err)
-		}
-		if slices.Contains(session.Groups, adminGroup) {
-			c.Set(adminContextKey, true)
-		}
-		ctx = ctxgen.WithValue(ctx, "actor", "user")
-		ctx = ctxgen.WithValue(ctx, "user", session)
-		ctx = log.WithLogAttr(ctx, "actor", "user")
-		ctx = log.WithLogAttr(ctx, "user", session.Email)
-		c.SetRequest(c.Request().WithContext(ctx))
+	if slices.Contains(session.Groups, adminGroup) {
+		c.Set(adminContextKey, true)
 	}
+	ctx = ctxgen.WithValue(ctx, "actor", "user")
+	ctx = ctxgen.WithValue(ctx, "user", session)
+	ctx = log.WithLogAttr(ctx, "actor", "user")
+	ctx = log.WithLogAttr(ctx, "user", session.Email)
+	c.SetRequest(c.Request().WithContext(ctx))
 
 	return nil
 }

@@ -162,6 +162,7 @@ func Bootstrap(
 		conf,
 		db,
 		host,
+		auth.NewClient(host.Service()),
 		workflow,
 		provider,
 		logger,
