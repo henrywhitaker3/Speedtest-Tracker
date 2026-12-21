@@ -52,7 +52,7 @@
 
     <TokensTable v-if="configStore.authEnabled()" />
 
-    <AuditTable v-if="auth.isAdmin()" />
+    <AuditTable v-if="!configStore.authEnabled() || auth.isAdmin()" />
   </div>
 </template>
 

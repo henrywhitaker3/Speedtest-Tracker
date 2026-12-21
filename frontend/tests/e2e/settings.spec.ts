@@ -245,15 +245,30 @@ test('shows paginated audit logs to admins after tokens', async ({ page }) => {
   expect(requestedPages).toEqual(['1:15', '2:15'])
 })
 
-test('does not load audit logs without an admin role', async ({ page }) => {
+test('loads audit logs when authentication is disabled', async ({ page }) => {
   await mockApi(page)
+  let auditRequests = 0
+  await page.route('**/v1/audit**', async (route) => {
+    auditRequests++
+    await route.fulfill({ json: { data: [], page: 1, limit: 15, total_pages: 1, total_rows: 0 } })
+  })
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toBeVisible()
+  await expect.poll(() => auditRequests).toBe(1)
+})
+
+test('does not load audit logs for authenticated non-admins', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['readers'] } }
+  })
   let auditRequests = 0
   await page.route('**/v1/audit**', async (route) => {
     auditRequests++
     await route.fulfill({ json: {} })
   })
   await page.goto('/settings')
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page).toHaveURL('/')
   await expect(page.getByRole('heading', { name: 'Audit Logs' })).toHaveCount(0)
   expect(auditRequests).toBe(0)
 })
