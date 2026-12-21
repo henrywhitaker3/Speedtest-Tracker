@@ -212,3 +212,156 @@ test('shows placeholders for missing weather coordinates and hides disabled weat
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Weather', exact: true })).toHaveCount(0)
 })
+
+test('shows paginated audit logs to admins after tokens', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', route => route.fulfill({ json: [] }))
+  const requestedPages: string[] = []
+  await page.route('**/v1/audit?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    requestedPages.push(`${params.get('page')}:${params.get('limit')}`)
+    const second = params.get('page') === '2'
+    await route.fulfill({ json: {
+      data: [{ action: second ? 'Delete Token' : 'Create Token', actor: second ? 'Bob' : 'Alice', actor_type: 'user', created_at: '2026-10-25T10:00:00Z' }],
+      page: second ? 2 : 1,
+      limit: 15,
+      total_pages: 2,
+      total_rows: 16
+    } })
+  })
+
+  await page.goto('/settings')
+  const headings = page.getByRole('heading')
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toBeVisible()
+  const headingNames = (await headings.allTextContents()).map(name => name.trim())
+  expect(headingNames).toEqual(expect.arrayContaining(['Tokens', 'Audit Logs']))
+  expect(headingNames.indexOf('Tokens')).toBeLessThan(headingNames.indexOf('Audit Logs'))
+  await expect(page.getByText('Alice')).toBeVisible()
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page.getByText('Bob')).toBeVisible()
+  expect(requestedPages).toEqual(['1:15', '2:15'])
+})
+
+test('loads audit logs when authentication is disabled', async ({ page }) => {
+  await mockApi(page)
+  let auditRequests = 0
+  await page.route('**/v1/audit**', async (route) => {
+    auditRequests++
+    await route.fulfill({ json: { data: [], page: 1, limit: 15, total_pages: 1, total_rows: 0 } })
+  })
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toBeVisible()
+  await expect.poll(() => auditRequests).toBe(1)
+})
+
+test('does not load audit logs for authenticated non-admins', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['readers'] } }
+  })
+  let auditRequests = 0
+  await page.route('**/v1/audit**', async (route) => {
+    auditRequests++
+    await route.fulfill({ json: {} })
+  })
+  await page.goto('/settings')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { name: 'Audit Logs' })).toHaveCount(0)
+  expect(auditRequests).toBe(0)
+})
+
+test('filters audit logs by multiple actions and resets pagination', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', route => route.fulfill({ json: [] }))
+  const requests: { page: string | null, actions: string[] }[] = []
+  await page.route('**/v1/audit?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    requests.push({ page: params.get('page'), actions: params.getAll('actions') })
+    await route.fulfill({ json: { data: [], page: Number(params.get('page')), limit: 15, total_pages: 2, total_rows: 16 } })
+  })
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Page 2' }).click()
+  await expect.poll(() => requests.at(-1)?.page).toBe('2')
+  await page.getByRole('button', { name: 'All actions' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Create Token' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: ['Create Token'] })
+  await page.getByRole('menuitemcheckbox', { name: 'Run Test' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: ['Create Token', 'Run Test'] })
+  await page.getByRole('menuitemcheckbox', { name: 'Create Token' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Run Test' }).click()
+  await expect.poll(() => requests.at(-1)).toEqual({ page: '1', actions: [] })
+})
+
+test('refreshes audit logs after creating a token and links to test results', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', async (route) => {
+    await route.fulfill({ json: route.request().method() === 'POST' ? { secret: 'test-secret' } : [] })
+  })
+  let auditRequests = 0
+  const slotWarnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('Non-function value encountered for default slot')) slotWarnings.push(message.text())
+  })
+  await page.route('**/v1/audit?*', async (route) => {
+    auditRequests++
+    await route.fulfill({ json: {
+      data: [{ action: 'Run Test', target: { id: 'result-1' }, actor_type: 'user' }],
+      page: 1,
+      limit: 15,
+      total_pages: 1,
+      total_rows: 1
+    } })
+  })
+
+  await page.goto('/settings')
+  await expect(page.getByRole('link', { name: 'result-1' })).toHaveAttribute('href', '/results/result-1')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByLabel('Token name').fill('Test token')
+  await page.getByRole('button', { name: 'Create token', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Auth Token' })).toBeVisible()
+  await expect.poll(() => auditRequests).toBe(2)
+  expect(slotWarnings).toEqual([])
+})
+
+test('keeps audit rows visible while refreshing', async ({ page }) => {
+  await mockApi(page, {
+    config: { body: { auth: { enabled: true, admin_group: 'admins' } } },
+    session: { body: { groups: ['admins'] } }
+  })
+  await page.route('**/v1/auth/tokens', route => route.fulfill({ json: [] }))
+  let releaseRefresh: () => void = () => {}
+  const refreshPending = new Promise<void>((resolve) => {
+    releaseRefresh = resolve
+  })
+  let requests = 0
+  await page.route('**/v1/audit?*', async (route) => {
+    requests++
+    if (requests === 2) await refreshPending
+    await route.fulfill({ json: {
+      data: [{ action: 'Create Token', actor: requests === 1 ? 'Original actor' : 'Updated actor' }],
+      page: 1,
+      limit: 15,
+      total_pages: 1,
+      total_rows: 1
+    } })
+  })
+
+  await page.goto('/settings')
+  await expect(page.getByText('Original actor')).toBeVisible()
+  await page.getByRole('button', { name: 'All actions' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Create Token' }).click()
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.getByText('Original actor')).toBeVisible()
+  releaseRefresh()
+  await expect(page.getByText('Updated actor')).toBeVisible()
+})

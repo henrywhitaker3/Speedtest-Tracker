@@ -29,6 +29,10 @@ func NewRepo(db *gorm.DB) *TokenRepository {
 	}
 }
 
+func (r *TokenRepository) Get(ctx context.Context, id uuid.UUID) (Token, error) {
+	return gorm.G[Token](r.db).Where("id = ?", id).First(ctx)
+}
+
 func (r *TokenRepository) List(ctx context.Context) ([]Token, error) {
 	tokens, err := gorm.G[Token](r.db).Order("id DESC").Find(ctx)
 	if err != nil {

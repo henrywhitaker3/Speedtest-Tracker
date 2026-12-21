@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
+	"github.com/henrywhitaker3/ctxgen"
+	"github.com/henrywhitaker3/windowframe/v2/log"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
 	"github.com/labstack/echo/v5"
 	"go.opentelemetry.io/otel/attribute"
@@ -172,7 +174,7 @@ func AuthMiddleware(opts AuthMiddlewareOpts) echo.MiddlewareFunc {
 			authHeader := strings.TrimPrefix(c.Request().Header.Get("Authorization"), "Bearer ")
 			if authHeader != "" {
 				span.SetAttributes(attribute.String("auth.method", "api"))
-				err = handleTokenAuth(ctx, authHeader, opts.TokenRepo)
+				err = handleTokenAuth(c, authHeader, opts.TokenRepo)
 			} else {
 				span.SetAttributes(attribute.String("auth.method", "session"))
 				err = handleSessionAuth(ctx, c, opts.Service, opts.AdminGroup)
@@ -222,10 +224,13 @@ func Admin(opts AdminOpts) echo.MiddlewareFunc {
 	}
 }
 
-func handleTokenAuth(ctx context.Context, token string, repo tokenRepo) error {
-	if err := repo.Validate(ctx, token); err != nil {
+func handleTokenAuth(c *echo.Context, token string, repo tokenRepo) error {
+	if err := repo.Validate(c.Request().Context(), token); err != nil {
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid token")
 	}
+	ctx := ctxgen.WithValue(c.Request().Context(), "actor", "token")
+	ctx = log.WithLogAttr(ctx, "actor", "token")
+	c.SetRequest(c.Request().WithContext(ctx))
 	return nil
 }
 
@@ -259,6 +264,11 @@ func handleSessionAuth(
 		if slices.Contains(session.Groups, adminGroup) {
 			c.Set(adminContextKey, true)
 		}
+		ctx = ctxgen.WithValue(ctx, "actor", "user")
+		ctx = ctxgen.WithValue(ctx, "user", session)
+		ctx = log.WithLogAttr(ctx, "actor", "user")
+		ctx = log.WithLogAttr(ctx, "user", session.Email)
+		c.SetRequest(c.Request().WithContext(ctx))
 	}
 
 	return nil

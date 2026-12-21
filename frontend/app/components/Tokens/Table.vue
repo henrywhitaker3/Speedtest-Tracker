@@ -28,7 +28,9 @@ import { deleteToken, listTokens, type AuthToken, type SpeedtestResult } from '~
 import type { TableColumn } from '@nuxt/ui'
 import TableDelete from '../TableDelete.vue'
 import RelativeDate from '../RelativeDate.vue'
+import { useRefreshAduitLog } from '~/events/audit'
 
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 const data = ref<AuthToken[]>()
 
 const refresh = async () => {
@@ -69,6 +71,7 @@ const columns: TableColumn<SpeedtestResult>[] = [
             id: row.getValue('id')
           } })
           void refresh()
+          refreshAuditLog()
         }
       })
     }

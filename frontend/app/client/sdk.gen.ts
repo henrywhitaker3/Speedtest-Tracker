@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompatLatestData, CompatLatestErrors, CompatLatestResponses, CreateTokenData, CreateTokenErrors, CreateTokenResponses, DeleteResultData, DeleteResultErrors, DeleteResultResponses, DeleteTokenData, DeleteTokenErrors, DeleteTokenResponses, GetConfigData, GetConfigErrors, GetConfigResponses, GetCurrentWeatherData, GetCurrentWeatherErrors, GetCurrentWeatherResponses, GetNotificationsData, GetNotificationsErrors, GetNotificationsResponses, GetResultData, GetResultErrors, GetResultResponses, HistoricalWeatherBackfillData, HistoricalWeatherBackfillErrors, HistoricalWeatherBackfillResponses, HistoricalWeatherStatusData, HistoricalWeatherStatusErrors, HistoricalWeatherStatusResponses, LatestResultData, LatestResultErrors, LatestResultResponses, ListResultsData, ListResultsErrors, ListResultsResponses, ListServersData, ListServersErrors, ListServersResponses, ListTokensData, ListTokensErrors, ListTokensResponses, PurgeData, PurgeErrors, PurgeResponses, RestoreJsonData, RestoreJsonErrors, RestoreJsonResponses, RunData, RunErrors, RunResponses, TimeseriesData, TimeseriesErrors, TimeseriesResponses } from './types.gen';
+import type { CompatLatestData, CompatLatestErrors, CompatLatestResponses, CreateTokenData, CreateTokenErrors, CreateTokenResponses, DeleteResultData, DeleteResultErrors, DeleteResultResponses, DeleteTokenData, DeleteTokenErrors, DeleteTokenResponses, GetConfigData, GetConfigErrors, GetConfigResponses, GetCurrentWeatherData, GetCurrentWeatherErrors, GetCurrentWeatherResponses, GetNotificationsData, GetNotificationsErrors, GetNotificationsResponses, GetResultData, GetResultErrors, GetResultResponses, HistoricalWeatherBackfillData, HistoricalWeatherBackfillErrors, HistoricalWeatherBackfillResponses, HistoricalWeatherStatusData, HistoricalWeatherStatusErrors, HistoricalWeatherStatusResponses, LatestResultData, LatestResultErrors, LatestResultResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListResultsData, ListResultsErrors, ListResultsResponses, ListServersData, ListServersErrors, ListServersResponses, ListTokensData, ListTokensErrors, ListTokensResponses, PurgeData, PurgeErrors, PurgeResponses, RestoreJsonData, RestoreJsonErrors, RestoreJsonResponses, RunData, RunErrors, RunResponses, TimeseriesData, TimeseriesErrors, TimeseriesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,6 +24,19 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Compatible endpoint with alexjustesen/speedtest-tracker
  */
 export const compatLatest = <ThrowOnError extends boolean = false>(options?: Options<CompatLatestData, ThrowOnError>): RequestResult<CompatLatestResponses, CompatLatestErrors, ThrowOnError> => (options?.client ?? client).get<CompatLatestResponses, CompatLatestErrors, ThrowOnError>({ url: '/api/v1/results/latest', ...options });
+
+/**
+ * List Audit Logs
+ */
+export const listAuditLogs = <ThrowOnError extends boolean = false>(options?: Options<ListAuditLogsData, ThrowOnError>): RequestResult<ListAuditLogsResponses, ListAuditLogsErrors, ThrowOnError> => (options?.client ?? client).get<ListAuditLogsResponses, ListAuditLogsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, {
+            in: 'cookie',
+            name: '__Host-speedtest-session',
+            type: 'apiKey'
+        }],
+    url: '/v1/audit',
+    ...options
+});
 
 /**
  * List tokens

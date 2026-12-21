@@ -63,7 +63,9 @@
 
 <script setup lang="ts">
 import { restoreJson, type RestoreLegacyResult } from '~/client'
+import { useRefreshAduitLog } from '~/events/audit'
 
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 const toast = useToast()
 const open = ref(false)
 const file = ref<File | null>(null)
@@ -107,6 +109,7 @@ const restore = async () => {
       color: 'success'
     })
     open.value = false
+    refreshAuditLog()
   } catch {
     error.value = 'Unable to restore this backup. Please check your connection and try again.'
   } finally {

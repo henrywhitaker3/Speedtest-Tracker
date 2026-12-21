@@ -39,7 +39,17 @@ func Paginate[T any](
 	pagination *Pagination[T],
 	db *gorm.DB,
 ) (func(db *gorm.Statement), error) {
-	count, err := gorm.G[T](db).Count(ctx, "id")
+	return PaginateQuery(ctx, pagination, gorm.G[T](db))
+}
+
+func PaginateQuery[T any](
+	ctx context.Context,
+	pagination *Pagination[T],
+	query interface {
+		Count(context.Context, string) (int64, error)
+	},
+) (func(db *gorm.Statement), error) {
+	count, err := query.Count(ctx, "id")
 	if err != nil {
 		return nil, fmt.Errorf("get id count: %w", err)
 	}

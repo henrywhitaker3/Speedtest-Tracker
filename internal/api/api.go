@@ -10,11 +10,13 @@ import (
 	"time"
 
 	"github.com/go-playground/validator/v10"
+	auditapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/audit"
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/compat"
 	configapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/restore"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/speedtest"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	intspeedtest "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
@@ -30,6 +32,7 @@ import (
 	"github.com/swaggest/jsonschema-go"
 	"github.com/swaggest/openapi-go"
 	"github.com/swaggest/openapi-go/openapi3"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -42,6 +45,7 @@ func New(
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	serverLister intspeedtest.Provider,
+	logger *audit.Service,
 ) (*http.HTTP, error) {
 	openapiOpts := openapiOpts(version, conf.App.URL)
 	mut := specMutations()
@@ -83,7 +87,8 @@ func New(
 	}) {
 		h.Use(middleware)
 	}
-	if err := registerRoutes(h, db, host, runner, conf); err != nil {
+	h.Use(audit.LogAction(logger, auditLogRoutes()))
+	if err := registerRoutes(h, db, host, runner, conf, logger); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -115,6 +120,12 @@ func openapiOpts(version, publicURL string) http.OpenapiOpts {
 
 func specMutations() []http.SpecMutator {
 	return []http.SpecMutator{
+		func(r *openapi3.Reflector) {
+			schema := jsonschema.Schema{}
+			schema.AddType(jsonschema.Object)
+			schema.WithAdditionalProperties(*new(jsonschema.SchemaOrBool).WithTypeBoolean(true))
+			r.AddTypeMapping(datatypes.JSON{}, schema)
+		},
 		func(r *openapi3.Reflector) {
 			msgStatusDef := jsonschema.Schema{}
 			msgStatusDef.AddType(jsonschema.String)
@@ -168,6 +179,7 @@ func authRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodGet, Path: "/v1/audit"},
 	}
 }
 
@@ -184,6 +196,7 @@ func adminRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodGet, Path: "/v1/audit"},
 	}
 }
 
@@ -199,12 +212,42 @@ func staticMiddleware(root string) echo.MiddlewareFunc {
 	})
 }
 
+func auditLogRoutes() map[audit.Route]audit.Action {
+	return map[audit.Route]audit.Action{
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/auth/tokens",
+		}: audit.CreateToken,
+		{
+			Method: stdhttp.MethodDelete,
+			Path:   "/v1/auth/tokens/:id",
+		}: audit.DeleteToken,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/speedtest/run",
+		}: audit.RunTest,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/config/weather/backfill",
+		}: audit.BackfillWeather,
+		{
+			Method: stdhttp.MethodPost,
+			Path:   "/v1/restore/json",
+		}: audit.RestoreResults,
+		{
+			Method: stdhttp.MethodDelete,
+			Path:   "/v1/speedtest/purge",
+		}: audit.PurgeErrors,
+	}
+}
+
 func registerRoutes(
 	h *http.HTTP,
 	db *gorm.DB,
 	host *local.Host,
 	runner *workflow.WorkflowService,
 	conf *config.Config,
+	logger *audit.Service,
 ) error {
 	if err := authapi.RegisterRoutes(h, host, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
@@ -228,6 +271,7 @@ func registerRoutes(
 	configapi.RegisterRoutes(h, conf, host.Service(), provider)
 	restore.Register(h, db)
 	compat.Register(h, db)
+	auditapi.RegisterRoutes(h, logger)
 	return nil
 }
 

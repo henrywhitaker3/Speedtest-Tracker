@@ -22,8 +22,10 @@
 
 <script setup lang="ts">
 import { run } from '~/client'
+import { useRefreshAduitLog } from '~/events/audit'
 import { useSpeedtestCompleted, useSpeedtestStarted } from '~/events/speedtest'
 
+const { emit: refreshAuditLog } = useRefreshAduitLog()
 const { emit } = useSpeedtestStarted()
 const { on: onCompleted } = useSpeedtestCompleted()
 const toast = useToast()
@@ -62,6 +64,7 @@ const runTest = async () => {
         id: resp.data.id ?? ''
       })
       runningID.value = resp.data.id
+      refreshAuditLog()
       return
     }
 

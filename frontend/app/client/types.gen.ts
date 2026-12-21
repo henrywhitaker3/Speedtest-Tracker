@@ -4,6 +4,37 @@ export type ClientOptions = {
     baseUrl: 'http://localhost:8080' | (string & {});
 };
 
+export const AuditAction = {
+    CREATE_TOKEN: 'Create Token',
+    DELETE_TOKEN: 'Delete Token',
+    RUN_TEST: 'Run Test',
+    BACKFILL_WEATHER_DATA: 'Backfill Weather Data',
+    RESTORE_RESULTS: 'Restore Results',
+    PURGE_ERRORS: 'Purge Errors',
+    PURGE_EXPIRED_RESULTS: 'Purge Expired Results'
+} as const;
+
+export type AuditAction = typeof AuditAction[keyof typeof AuditAction];
+
+export const AuditActorType = {
+    USER: 'user',
+    TOKEN: 'token',
+    SYSTEM: 'system'
+} as const;
+
+export type AuditActorType = typeof AuditActorType[keyof typeof AuditActorType];
+
+export type AuditLog = {
+    action?: AuditAction;
+    actor?: string | null;
+    actor_type?: AuditActorType;
+    created_at?: string;
+    deleted_at?: GormDeletedAt;
+    id?: UuidUuid;
+    target?: DatatypesJson;
+    updated_at?: string;
+};
+
 export type AuthCreateTokenRequest = {
     /**
      * The name to identify the token by
@@ -72,7 +103,9 @@ export type ConfigHistoricalWeatherBackfillResponse = {
     job_id?: string;
 };
 
-export type ConfigHistoricalWeatherProvider = 'apifreaks';
+export const ConfigHistoricalWeatherProvider = { APIFREAKS: 'apifreaks' } as const;
+
+export type ConfigHistoricalWeatherProvider = typeof ConfigHistoricalWeatherProvider[keyof typeof ConfigHistoricalWeatherProvider];
 
 export type ConfigHistoricalWeatherResponse = {
     enabled?: boolean;
@@ -97,19 +130,35 @@ export type ConfigNotification = {
     url?: string;
 };
 
-export type ConfigNotificationKind = 'healthcheck' | 'webhook';
+export const ConfigNotificationKind = { HEALTHCHECK: 'healthcheck', WEBHOOK: 'webhook' } as const;
 
-export type ConfigNotificationPhase = 'pre-run' | 'post-run';
+export type ConfigNotificationKind = typeof ConfigNotificationKind[keyof typeof ConfigNotificationKind];
+
+export const ConfigNotificationPhase = { PRE_RUN: 'pre-run', POST_RUN: 'post-run' } as const;
+
+export type ConfigNotificationPhase = typeof ConfigNotificationPhase[keyof typeof ConfigNotificationPhase];
 
 export type ConfigNotifications = Array<ConfigNotification>;
 
-export type ConfigPingMode = 'http' | 'tcp' | 'icmp';
+export const ConfigPingMode = {
+    HTTP: 'http',
+    TCP: 'tcp',
+    ICMP: 'icmp'
+} as const;
 
-export type ConfigProvider = 'ookla-cli' | 'ookla-native';
+export type ConfigPingMode = typeof ConfigPingMode[keyof typeof ConfigPingMode];
 
-export type ConfigTestMode = 'http' | 'tcp';
+export const ConfigProvider = { OOKLA_CLI: 'ookla-cli', OOKLA_NATIVE: 'ookla-native' } as const;
 
-export type ConfigWeatherProvider = 'openweathermap';
+export type ConfigProvider = typeof ConfigProvider[keyof typeof ConfigProvider];
+
+export const ConfigTestMode = { HTTP: 'http', TCP: 'tcp' } as const;
+
+export type ConfigTestMode = typeof ConfigTestMode[keyof typeof ConfigTestMode];
+
+export const ConfigWeatherProvider = { OPENWEATHERMAP: 'openweathermap' } as const;
+
+export type ConfigWeatherProvider = typeof ConfigWeatherProvider[keyof typeof ConfigWeatherProvider];
 
 export type ConfigWeatherResponse = {
     enabled?: boolean;
@@ -125,6 +174,18 @@ export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalA
     page?: number;
     total_pages?: number;
     total_rows?: number;
+};
+
+export type DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog = {
+    data?: Array<AuditLog> | null;
+    limit?: number;
+    page?: number;
+    total_pages?: number;
+    total_rows?: number;
+};
+
+export type DatatypesJson = {
+    [key: string]: unknown;
 };
 
 export type GormDeletedAt = {
@@ -318,7 +379,18 @@ export type WeatherWeatherData = {
     wind_speed?: number;
 };
 
-export type WorkflowStepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'compensating' | 'compensated' | 'compensation-failed';
+export const WorkflowStepStatus = {
+    PENDING: 'pending',
+    RUNNING: 'running',
+    COMPLETED: 'completed',
+    FAILED: 'failed',
+    SKIPPED: 'skipped',
+    COMPENSATING: 'compensating',
+    COMPENSATED: 'compensated',
+    COMPENSATION_FAILED: 'compensation-failed'
+} as const;
+
+export type WorkflowStepStatus = typeof WorkflowStepStatus[keyof typeof WorkflowStepStatus];
 
 export type CompatLatestData = {
     body?: never;
@@ -358,6 +430,62 @@ export type CompatLatestResponses = {
 };
 
 export type CompatLatestResponse2 = CompatLatestResponses[keyof CompatLatestResponses];
+
+export type ListAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page number of the results
+         */
+        page?: number;
+        /**
+         * The number of rows per page
+         */
+        limit?: number;
+        /**
+         * Filter the logs based on action
+         */
+        actions?: Array<AuditAction>;
+        /**
+         * Filter the logs based on actor type
+         */
+        actor_types?: Array<AuditActorType>;
+    };
+    url: '/v1/audit';
+};
+
+export type ListAuditLogsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: HttpErrorJson;
+    /**
+     * Forbidden
+     */
+    403: HttpErrorJson;
+    /**
+     * Not Found
+     */
+    404: HttpErrorJson;
+    /**
+     * Unprocessable Entity
+     */
+    422: {
+        [key: string]: string;
+    };
+};
+
+export type ListAuditLogsError = ListAuditLogsErrors[keyof ListAuditLogsErrors];
+
+export type ListAuditLogsResponses = {
+    /**
+     * OK
+     */
+    200: DatabasePaginationGithubComHenrywhitaker3SpeedtestTrackerV2InternalAuditLog;
+};
+
+export type ListAuditLogsResponse = ListAuditLogsResponses[keyof ListAuditLogsResponses];
 
 export type ListTokensData = {
     body?: never;

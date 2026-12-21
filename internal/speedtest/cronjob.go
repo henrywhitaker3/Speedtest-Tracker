@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
 	"github.com/italypaleale/francis/builtin/cronjob"
@@ -24,11 +25,12 @@ func newTestCronjob(
 	repo resultCreator,
 	runner worflowRunner,
 	schedule string,
+	logger audit.Logger,
 ) (*cronjob.CronJob, error) {
 	job, err := cronjob.New(
 		"speedtest",
 		cronjob.WithCron(schedule),
-		cronjob.WithJob(runScheduleTest(repo, runner)),
+		cronjob.WithJob(runScheduleTest(repo, runner, logger)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("build speedtest cronjob: %w", err)
@@ -39,6 +41,7 @@ func newTestCronjob(
 func runScheduleTest(
 	repo resultCreator,
 	runner worflowRunner,
+	logger audit.Logger,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
 		slog.InfoContext(ctx, "triggering scheduled speedtest")
@@ -57,6 +60,11 @@ func runScheduleTest(
 		); err != nil {
 			_ = repo.Delete(ctx, result.ID)
 			return fmt.Errorf("start workflow: %w", err)
+		}
+
+		ctx = audit.SetTarget(ctx, result)
+		if _, err := logger.Log(ctx, audit.RunTest); err != nil {
+			slog.WarnContext(ctx, "log system-initiated speedtest", "error", err)
 		}
 
 		return nil

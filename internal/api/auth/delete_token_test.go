@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	internalAuth "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	windowhttp "github.com/henrywhitaker3/windowframe/v2/http"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
 	"github.com/stretchr/testify/assert"
@@ -45,10 +46,17 @@ func TestDeleteTokenHandlerRequiresAuthentication(t *testing.T) {
 		http.StatusUnauthorized,
 	)
 	assert.False(t, repo.called)
+	assert.False(t, repo.getCalled)
 }
 
 type deleteTokenRepoStub struct {
-	called bool
+	called    bool
+	getCalled bool
+}
+
+func (r *deleteTokenRepoStub) Get(_ context.Context, id uuid.UUID) (internalAuth.Token, error) {
+	r.getCalled = true
+	return internalAuth.Token{ID: id}, nil
 }
 
 func (r *deleteTokenRepoStub) Validate(context.Context, string) error {

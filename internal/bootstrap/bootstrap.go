@@ -12,6 +12,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/go-telegram/bot"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
@@ -60,6 +61,9 @@ func Bootstrap(
 	}
 	if err := weather.RegisterDB(db); err != nil {
 		return nil, nil, nil, fmt.Errorf("register weather models: %w", err)
+	}
+	if err := audit.Register(db); err != nil {
+		return nil, nil, nil, fmt.Errorf("register audit models: %w", err)
 	}
 
 	host, err := runtime(conf.Database, conf.Runtime)
@@ -117,6 +121,7 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("register weather actors: %w", err)
 	}
 
+	logger := audit.NewService(db)
 	workflow, err := speedtest.RegisterActor(speedtest.RegisterActorOpts{
 		Host:         host,
 		Runner:       tester,
@@ -126,11 +131,12 @@ func Bootstrap(
 		Schedule:     conf.Schedule,
 		Notifier:     host.Service(),
 		Weather:      weatherProvider,
+		Logger:       logger,
 	})
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("register ookla actors: %w", err)
 	}
-	if err := results.RegisterActors(host, resultsRepo, conf.RetentionDays.Duration()); err != nil {
+	if err := results.RegisterActors(host, resultsRepo, conf.RetentionDays.Duration(), logger); err != nil {
 		return nil, nil, nil, fmt.Errorf("register results actors: %w", err)
 	}
 	if conf.Auth.Enabled {
@@ -158,6 +164,7 @@ func Bootstrap(
 		host,
 		workflow,
 		provider,
+		logger,
 	)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create api handler: %w", err)
