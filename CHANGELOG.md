@@ -1,3 +1,27 @@
+## [2.12.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.3..v2.12.0) - 2026-12-21
+
+### 🚀 Features
+
+- *(audit)* Added audit log storage - ([6375a69](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/6375a690cf408a8c7d484656874d6e984c6401b4))
+- *(audit)* Added endpoint to list audit logs - ([91580fe](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/91580fe3a4e8f4359aed08d24401519036f0fb6b))
+- *(audit)* Store snapshot of target object in audit record - ([a98d4e7](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/a98d4e7dcc4c1ba94175b43cd6820af9b35395b6))
+- *(auth)* Persist authentication info in request context - ([76cd044](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/76cd0442ebf5ff7b5d658cc5ca2976b0b9413f52))
+- *(ui)* Add table to view audit logs - ([791d76f](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/791d76f590707be2f21ed8dca43fa6929281e2f6))
+
+### 🐛 Bug Fixes
+
+- *(api)* Add audit logging to api routes - ([d12de5a](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/d12de5aae8bbfc4f7cabb2e66f1595ce9fdf834e))
+- *(audit)* Allow filtering list endpoint based on actions - ([4519194](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/4519194993089cb27624bab1a68d4a737ff29f6c))
+- *(audit)* Log when the scheduled speedtest workflow it initiated - ([3d29a56](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/3d29a56232cc439bec5b1b9e4b9cba9ec7b6ebb1))
+- *(audit)* Add logs for other actions - ([c5db8c2](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/c5db8c21cfc09856c28b35858e9630ac077748ba))
+- *(audit)* Allow filtering list output based on actor type - ([056c1db](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/056c1db9c821aab819560675fe9369503e3f0e6f))
+- *(audit)* Add to log when expired results are deleted - ([d073f05](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/d073f05fa0a34e29dada8fc38d53708569644a58))
+- *(auth)* Add the correct actor attr to session contexts - ([8f4584c](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/8f4584cc828533929ed6a979e532364844fdb25b))
+- *(ui)* Show audit logs table when auth is disabled - ([419e7cf](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/419e7cff5a042e80219de9c1369a0bee05ca81a3))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ui)* Re-generate api client - ([1d33fd4](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/1d33fd400794938b92765751b3d5724de6ec523c))
 ## [2.11.3](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.2..v2.11.3) - 2026-12-20
 
 ### 🐛 Bug Fixes
