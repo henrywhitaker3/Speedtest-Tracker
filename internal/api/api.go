@@ -301,6 +301,7 @@ func registerValidators(h *http.HTTP) {
 		dur := fl.Field().Interface().(duration.StringDuration)
 		return slices.Contains(validTimeseriesPeriods, dur.Duration())
 	})
+	h.Validator.RegisterErrorMessage("timeseries_period", "Must be a valid time period")
 }
 
 func corsMiddleware(uiURL string) echo.MiddlewareFunc {

@@ -10,7 +10,7 @@ require (
 	github.com/go-telegram/bot v1.32.0
 	github.com/gotify/go-api-client/v2 v2.0.4
 	github.com/henrywhitaker3/ctxgen v1.0.1
-	github.com/henrywhitaker3/windowframe/v2 v2.7.7
+	github.com/henrywhitaker3/windowframe/v2 v2.8.0
 	github.com/italypaleale/francis v0.4.2
 	github.com/joho/godotenv v1.5.1
 	github.com/labstack/echo/v5 v5.5.0
@@ -122,7 +122,7 @@ require (
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.66.0 // indirect
 	github.com/quic-go/webtransport-go v0.14.0 // indirect
-	github.com/redis/rueidis v1.0.80 // indirect
+	github.com/redis/rueidis v1.0.81 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/robfig/cron/v3 v3.0.1 // indirect
 	github.com/segmentio/asm v1.2.0 // indirect
@@ -144,7 +144,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
