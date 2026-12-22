@@ -18,13 +18,13 @@ type getRepo interface {
 	Get(context.Context, uuid.UUID) (*results.Result, error)
 }
 
-type workflowChecker interface {
-	GetStatus(context.Context, string) (workflow.InstanceStatus, error)
+type getClient interface {
+	Status(context.Context, uuid.UUID) (workflow.InstanceStatus, error)
 }
 
 type getHandler struct {
 	repo   getRepo
-	status workflowChecker
+	client getClient
 }
 
 type GetRequest struct {
@@ -64,7 +64,7 @@ func (g *getHandler) Handler() handlers.Handler[GetRequest, GetResponse] {
 			Result: convert(c, *result),
 		}
 
-		status, err := g.status.GetStatus(ctx, result.ID.String())
+		status, err := g.client.Status(ctx, result.ID)
 		if err == nil && len(status.Steps) > 0 {
 			steps := []WorkflowStep{}
 			for _, s := range status.Steps {

@@ -15,9 +15,9 @@ import (
 )
 
 func TestLoginRedirectsToActorProvidedURL(t *testing.T) {
-	service := &actorInvokerStub{envelope: loginEnvelope{value: authactor.LoginResponse{
+	service := &authClientStub{login: authactor.LoginResponse{
 		RedirectURL: "https://issuer.example/authorize",
-	}}}
+	}}
 	handler := (&loginHandler{service: service}).Handler()
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/auth/login", nil)
@@ -31,9 +31,8 @@ func TestLoginRedirectsToActorProvidedURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, echoResponse.Committed)
 	assert.Equal(t, "https://issuer.example/authorize", recorder.Header().Get(echo.HeaderLocation))
-	assert.Equal(t, authactor.Actor, service.actorType)
-	assert.Equal(t, authactor.BeginLogin, service.method)
-	assert.Equal(t, "session-id", service.actorID)
+	assert.True(t, service.invoked)
+	assert.Equal(t, "session-id", service.sessionID)
 }
 
 func TestAuthRedirectResponses(t *testing.T) {
@@ -44,11 +43,16 @@ func TestAuthRedirectResponses(t *testing.T) {
 		location string
 	}{
 		{"login", "/v1/auth/login", http.StatusFound, "https://issuer.example/authorize"},
-		{"callback", "/v1/auth/callback?code=code&state=state", http.StatusSeeOther, "https://speedtest.example/"},
+		{
+			"callback",
+			"/v1/auth/callback?code=code&state=state",
+			http.StatusSeeOther,
+			"https://speedtest.example/",
+		},
 	}
-	service := &actorInvokerStub{envelope: loginEnvelope{value: authactor.LoginResponse{
+	service := &authClientStub{login: authactor.LoginResponse{
 		RedirectURL: "https://issuer.example/authorize",
-	}}}
+	}}
 	h := windowhttp.New(windowhttp.HTTPOpts{})
 	h.Register(&loginHandler{service: service})
 	h.Register(&callbackHandler{service: service, successRedirectURL: "https://speedtest.example/"})
@@ -66,7 +70,7 @@ func TestAuthRedirectResponses(t *testing.T) {
 
 func TestLoginWrapsActorError(t *testing.T) {
 	actorErr := errors.New("actor unavailable")
-	handler := (&loginHandler{service: &actorInvokerStub{err: actorErr}}).Handler()
+	handler := (&loginHandler{service: &authClientStub{err: actorErr}}).Handler()
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/auth/login", nil)
 	req.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "session-id"})
@@ -74,13 +78,4 @@ func TestLoginWrapsActorError(t *testing.T) {
 
 	_, err := handler(ctx, nil)
 	assert.ErrorIs(t, err, actorErr)
-}
-
-type loginEnvelope struct {
-	value authactor.LoginResponse
-}
-
-func (e loginEnvelope) Decode(into any) error {
-	*into.(*authactor.LoginResponse) = e.value
-	return nil
 }

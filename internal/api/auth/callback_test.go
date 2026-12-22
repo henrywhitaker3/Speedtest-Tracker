@@ -11,12 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
-	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 )
 
 func TestCallbackInvokesAuthenticateForCookieSession(t *testing.T) {
-	service := &actorInvokerStub{}
+	service := &authClientStub{}
 	handler := (&callbackHandler{
 		service:            service,
 		successRedirectURL: "https://speedtest.example/",
@@ -33,23 +32,7 @@ func TestCallbackInvokesAuthenticateForCookieSession(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, response.Committed)
 	assert.Equal(t, "https://speedtest.example/", ctx.Response().Header().Get(echo.HeaderLocation))
-	assert.Equalf(
-		t,
-		authactor.Actor,
-		service.actorType,
-		"actor type = %q, want %q",
-		service.actorType,
-		authactor.Actor,
-	)
-	assert.Equal(t, "session-id", service.actorID)
-	assert.Equalf(
-		t,
-		authactor.CompleteLogin,
-		service.method,
-		"actor method = %q, want %q",
-		service.method,
-		authactor.CompleteLogin,
-	)
+	assert.Equal(t, "session-id", service.sessionID)
 	require.Equal(
 		t,
 		authactor.CompleteLoginRequest{Code: "authorization-code", State: "state"},
@@ -58,7 +41,7 @@ func TestCallbackInvokesAuthenticateForCookieSession(t *testing.T) {
 }
 
 func TestCallbackRejectsMissingSessionCookie(t *testing.T) {
-	service := &actorInvokerStub{}
+	service := &authClientStub{}
 	handler := (&callbackHandler{service: service}).Handler()
 
 	_, err := handler(
@@ -73,7 +56,7 @@ func TestCallbackRejectsMissingSessionCookie(t *testing.T) {
 
 func TestCallbackWrapsActorError(t *testing.T) {
 	invokeErr := errors.New("actor unavailable")
-	service := &actorInvokerStub{err: invokeErr}
+	service := &authClientStub{err: invokeErr}
 	handler := (&callbackHandler{service: service}).Handler()
 
 	_, err := handler(
@@ -84,7 +67,7 @@ func TestCallbackWrapsActorError(t *testing.T) {
 }
 
 func TestCallbackReturnsIssuerErrorWithoutInvokingActor(t *testing.T) {
-	service := &actorInvokerStub{}
+	service := &authClientStub{}
 	handler := (&callbackHandler{service: service}).Handler()
 
 	_, err := handler(
@@ -106,26 +89,40 @@ func callbackContext(t *testing.T, sessionID string) *echo.Context {
 	return echo.NewContext(req, httptest.NewRecorder())
 }
 
-type actorInvokerStub struct {
-	envelope  actor.Envelope
+type authClientStub struct {
+	login     authactor.LoginResponse
+	session   authactor.AuthenticateResult
 	err       error
-	actorType string
-	actorID   string
-	method    string
-	data      any
+	sessionID string
+	data      authactor.CompleteLoginRequest
 	invoked   bool
 }
 
-func (s *actorInvokerStub) Invoke(
+func (s *authClientStub) BeginLogin(
 	_ context.Context,
-	actorType, actorID, method string,
-	data any,
-	_ ...actor.InvokeOption,
-) (actor.Envelope, error) {
+	sessionID string,
+) (authactor.LoginResponse, error) {
 	s.invoked = true
-	s.actorType = actorType
-	s.actorID = actorID
-	s.method = method
+	s.sessionID = sessionID
+	return s.login, s.err
+}
+
+func (s *authClientStub) CompleteLogin(
+	_ context.Context,
+	sessionID string,
+	data authactor.CompleteLoginRequest,
+) error {
+	s.invoked = true
+	s.sessionID = sessionID
 	s.data = data
-	return s.envelope, s.err
+	return s.err
+}
+
+func (s *authClientStub) Session(
+	_ context.Context,
+	sessionID string,
+) (authactor.AuthenticateResult, error) {
+	s.invoked = true
+	s.sessionID = sessionID
+	return s.session, s.err
 }

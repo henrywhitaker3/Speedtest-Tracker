@@ -122,12 +122,11 @@ func Bootstrap(
 	}
 
 	logger := audit.NewService(db)
-	workflow, err := speedtest.RegisterActor(speedtest.RegisterActorOpts{
+	workflow, limiter, err := speedtest.RegisterActor(speedtest.RegisterActorOpts{
 		Host:         host,
 		Runner:       tester,
 		Lister:       provider,
 		WorkflowRepo: resultsRepo,
-		CronjobRepo:  resultsRepo,
 		Schedule:     conf.Schedule,
 		Notifier:     host.Service(),
 		Weather:      weatherProvider,
@@ -136,7 +135,12 @@ func Bootstrap(
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("register ookla actors: %w", err)
 	}
-	if err := results.RegisterActors(host, resultsRepo, conf.RetentionDays.Duration(), logger); err != nil {
+	if err := results.RegisterActors(
+		host,
+		resultsRepo,
+		conf.RetentionDays.Duration(),
+		logger,
+	); err != nil {
 		return nil, nil, nil, fmt.Errorf("register results actors: %w", err)
 	}
 	if conf.Auth.Enabled {
@@ -157,12 +161,23 @@ func Bootstrap(
 		}
 	}
 
+	speedtestClient := speedtest.NewClient(
+		host.Service(),
+		limiter.Service(host.Service()),
+		workflow,
+		resultsRepo,
+	)
+	if err := speedtest.RegisterCronjob(host, speedtestClient, conf.Schedule, logger); err != nil {
+		return nil, nil, nil, fmt.Errorf("register speedtest cronjob: %w", err)
+	}
+
 	http, err := api.New(
 		version,
 		conf,
 		db,
-		host,
-		workflow,
+		auth.NewClient(host.Service()),
+		weather.NewClient(host.Service(), host.Service()),
+		speedtestClient,
 		provider,
 		logger,
 	)

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
-	"github.com/italypaleale/francis/actor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,14 +25,10 @@ func TestHistoricalWeatherBackfillHandler(t *testing.T) {
 			c := testContext(t)
 			ctx := context.WithValue(c.Request().Context(), backfillContextKey{}, "request value")
 			c.SetRequest(c.Request().WithContext(ctx))
-			got, err := (&historicalWeatherBackfillHandler{dispatcher: stub}).Handler()(c, nil)
+			got, err := (&historicalWeatherBackfillHandler{client: stub}).Handler()(c, nil)
 			assert.ErrorIs(t, err, tt.err)
 			require.NotNil(t, stub.ctx)
 			assert.Equal(t, "request value", stub.ctx.Value(backfillContextKey{}))
-			assert.Equal(t, weather.Actor, stub.kind)
-			assert.Equal(t, actor.SingletonActorID, stub.id)
-			assert.Equal(t, weather.Backfill, stub.method)
-			assert.Nil(t, stub.data)
 			if tt.err == nil {
 				require.NotNil(t, got)
 				assert.Equal(
@@ -50,18 +44,11 @@ func TestHistoricalWeatherBackfillHandler(t *testing.T) {
 }
 
 type backfillDispatcherStub struct {
-	ctx              context.Context
-	kind, id, method string
-	data             any
-	err              error
+	ctx context.Context
+	err error
 }
 
-func (s *backfillDispatcherStub) Dispatch(
-	ctx context.Context,
-	kind, id, method string,
-	data any,
-	_ ...actor.JobOption,
-) (string, bool, error) {
-	s.ctx, s.kind, s.id, s.method, s.data = ctx, kind, id, method, data
+func (s *backfillDispatcherStub) Backfill(ctx context.Context) (string, bool, error) {
+	s.ctx = ctx
 	return "job-1", true, s.err
 }

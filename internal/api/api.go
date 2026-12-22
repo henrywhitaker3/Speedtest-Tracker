@@ -25,7 +25,6 @@ import (
 	"github.com/henrywhitaker3/windowframe/v2/http"
 	mw "github.com/henrywhitaker3/windowframe/v2/http/middleware"
 	"github.com/italypaleale/francis/builtin/workflow"
-	"github.com/italypaleale/francis/host/local"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus"
@@ -38,12 +37,18 @@ import (
 
 const serviceName = "Speedtest-Tracker"
 
+type SpeedtestClient interface {
+	configapi.ListServerClient
+	speedtest.SpeedtestClient
+}
+
 func New(
 	version string,
 	conf *config.Config,
 	db *gorm.DB,
-	host *local.Host,
-	runner *workflow.WorkflowService,
+	authClient authapi.AuthClient,
+	weatherClient configapi.WeatherClient,
+	speedtestClient SpeedtestClient,
 	serverLister intspeedtest.Provider,
 	logger *audit.Service,
 ) (*http.HTTP, error) {
@@ -79,7 +84,7 @@ func New(
 	h.Use(staticMiddleware(conf.App.UIDir))
 	for _, middleware := range authapi.Middleware(authapi.MiddlewareOpts{
 		Enabled:     conf.Auth.Enabled,
-		Service:     host.Service(),
+		Service:     authClient,
 		TokenRepo:   auth.NewRepo(db),
 		AdminGroup:  conf.Auth.AdminGroup,
 		Routes:      authRoutes(),
@@ -88,7 +93,15 @@ func New(
 		h.Use(middleware)
 	}
 	h.Use(audit.LogAction(logger, auditLogRoutes()))
-	if err := registerRoutes(h, db, host, runner, conf, logger); err != nil {
+	if err := registerRoutes(
+		h,
+		db,
+		authClient,
+		weatherClient,
+		speedtestClient,
+		conf,
+		logger,
+	); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -244,15 +257,16 @@ func auditLogRoutes() map[audit.Route]audit.Action {
 func registerRoutes(
 	h *http.HTTP,
 	db *gorm.DB,
-	host *local.Host,
-	runner *workflow.WorkflowService,
+	authClient authapi.AuthClient,
+	weatherClient configapi.WeatherClient,
+	speedtestClient SpeedtestClient,
 	conf *config.Config,
 	logger *audit.Service,
 ) error {
-	if err := authapi.RegisterRoutes(h, host, db, conf); err != nil {
+	if err := authapi.RegisterRoutes(h, authClient, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
 	}
-	if err := speedtest.Register(h, db, host, runner); err != nil {
+	if err := speedtest.Register(h, db, speedtestClient); err != nil {
 		return err
 	}
 	var provider weather.Provider
@@ -268,7 +282,7 @@ func registerRoutes(
 			return fmt.Errorf("build weather provider: %w", err)
 		}
 	}
-	configapi.RegisterRoutes(h, conf, host.Service(), provider)
+	configapi.RegisterRoutes(h, conf, weatherClient, speedtestClient, provider)
 	restore.Register(h, db)
 	compat.Register(h, db)
 	auditapi.RegisterRoutes(h, logger)

@@ -5,13 +5,18 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/windowframe/v2/http"
-	"github.com/italypaleale/francis/host/local"
 	"gorm.io/gorm"
 )
 
+type AuthClient interface {
+	loginClient
+	callbackClient
+	sessionClient
+}
+
 func RegisterRoutes(
 	h *http.HTTP,
-	host *local.Host,
+	client AuthClient,
 	db *gorm.DB,
 	conf *config.Config,
 ) error {
@@ -20,13 +25,13 @@ func RegisterRoutes(
 	}
 
 	h.Register(&loginHandler{
-		service: host.Service(),
+		service: client,
 	})
 	h.Register(&callbackHandler{
-		service:            host.Service(),
+		service:            client,
 		successRedirectURL: conf.App.UIURL,
 	})
-	h.Register(&sessionHandler{service: host.Service()})
+	h.Register(&sessionHandler{service: client})
 
 	tokenRepo := auth.NewRepo(db)
 	h.Register(&listTokensHandler{repo: tokenRepo})

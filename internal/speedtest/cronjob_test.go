@@ -23,7 +23,8 @@ func TestScheduledSpeedtestAudit(t *testing.T) {
 	repo := results.NewRepo(db)
 	runner := &scheduledWorkflowStub{}
 
-	err = runScheduleTest(repo, runner, audit.NewService(db))(t.Context())
+	client := NewClient(nil, nil, runner, repo)
+	err = runScheduleTest(client, audit.NewService(db))(t.Context())
 	require.NoError(t, err)
 	require.True(t, runner.called)
 	input, ok := runner.input.(RunWorkflow)
@@ -54,7 +55,8 @@ func TestScheduledSpeedtestDoesNotAuditFailedWorkflow(t *testing.T) {
 	startErr := errors.New("workflow start failed")
 	runner := &scheduledWorkflowStub{err: startErr}
 
-	err = runScheduleTest(results.NewRepo(db), runner, audit.NewService(db))(t.Context())
+	client := NewClient(nil, nil, runner, results.NewRepo(db))
+	err = runScheduleTest(client, audit.NewService(db))(t.Context())
 	require.ErrorIs(t, err, startErr)
 	input, ok := runner.input.(RunWorkflow)
 	require.True(t, ok)
@@ -80,4 +82,11 @@ func (s *scheduledWorkflowStub) Start(
 	s.called = true
 	s.input = input
 	return "", false, s.err
+}
+
+func (s *scheduledWorkflowStub) GetStatus(
+	context.Context,
+	string,
+) (workflow.InstanceStatus, error) {
+	return workflow.InstanceStatus{}, nil
 }

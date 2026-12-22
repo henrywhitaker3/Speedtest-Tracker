@@ -1,20 +1,22 @@
 package config
 
 import (
+	"context"
 	"net/http"
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
-	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
-	"github.com/henrywhitaker3/windowframe/v2/francis"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
 	"github.com/henrywhitaker3/windowframe/v2/http/httperrors"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
-	"github.com/italypaleale/francis/actor"
 	"github.com/labstack/echo/v5"
 )
 
+type backfillDispatchClient interface {
+	Backfill(ctx context.Context) (string, bool, error)
+}
+
 type historicalWeatherBackfillHandler struct {
-	dispatcher francis.Dispatcher
+	client backfillDispatchClient
 }
 
 type HistoricalWeatherBackfillResponse struct {
@@ -27,14 +29,7 @@ func (h *historicalWeatherBackfillHandler) Handler() handlers.Handler[any, Histo
 		ctx, span := tracing.NewSpan(c.Request().Context(), "Start weather data backfill")
 		defer span.End()
 
-		id, created, err := h.dispatcher.Dispatch(
-			ctx,
-			weather.Actor,
-			actor.SingletonActorID,
-			weather.Backfill,
-			nil,
-			actor.WithIdempotencyKey(weather.Backfill),
-		)
+		id, created, err := h.client.Backfill(ctx)
 		if err != nil {
 			return nil, httperrors.Stack(err)
 		}

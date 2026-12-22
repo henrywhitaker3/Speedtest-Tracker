@@ -22,33 +22,23 @@ func TestSessionReturnsAuthenticatedUser(t *testing.T) {
 		Groups:    []string{"speedtest-admins"},
 		ExpiresAt: expiresAt,
 	}
-	service := &actorInvokerStub{envelope: sessionEnvelope{value: want}}
+	service := &authClientStub{session: want}
 	handler := (&sessionHandler{service: service}).Handler()
 
 	got, err := handler(callbackContext(t, "session-id"), nil)
 	require.Equalf(t, nil, err, "Handler() error = %v", err)
 	assert.Equal(t, &want, got)
-	assert.Equal(t, authactor.Actor, service.actorType)
-	assert.Equal(t, authactor.Session, service.method)
-	assert.Equal(t, "session-id", service.actorID)
+	assert.True(t, service.invoked)
+	assert.Equal(t, "session-id", service.sessionID)
 }
 
 func TestSessionRejectsMissingCookie(t *testing.T) {
-	service := &actorInvokerStub{}
+	service := &authClientStub{}
 	handler := (&sessionHandler{service: service}).Handler()
 
 	_, err := handler(callbackContext(t, ""), nil)
 	assertHTTPError(t, err, http.StatusUnauthorized)
 	assert.False(t, service.invoked)
-}
-
-type sessionEnvelope struct {
-	value authactor.AuthenticateResult
-}
-
-func (e sessionEnvelope) Decode(into any) error {
-	*into.(*authactor.AuthenticateResult) = e.value
-	return nil
 }
 
 func assertHTTPError(t *testing.T, err error, wantCode int) {

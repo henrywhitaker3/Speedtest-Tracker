@@ -32,6 +32,36 @@ func TestGetHandler(t *testing.T) {
 			wantResult: &GetResponse{Result: Result{ID: result.ID, Complete: true}},
 		},
 		{
+			name:   "returns workflow status",
+			result: result,
+			status: workflow.InstanceStatus{
+				Version: 3,
+				Steps: []workflow.StepStatusView{
+					{Name: "run test", Status: workflow.StepCompleted, Attempts: 1},
+				},
+			},
+			wantResult: &GetResponse{
+				Result: Result{ID: result.ID, Complete: true},
+				Status: &WorkflowStatus{
+					Version: 3,
+					Steps: []WorkflowStep{
+						{
+							Name:     "run test",
+							Status:   workflow.StepCompleted,
+							Attempts: 1,
+							Error:    new(""),
+						},
+					},
+				},
+			},
+		},
+		{
+			name:       "returns result when status is unavailable",
+			result:     result,
+			statusErr:  errors.New("status unavailable"),
+			wantResult: &GetResponse{Result: Result{ID: result.ID, Complete: true}},
+		},
+		{
 			name:    "wraps repository error",
 			repoErr: repoErr,
 			wantErr: repoErr,
@@ -42,12 +72,18 @@ func TestGetHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := &getRepoStub{result: tt.result, err: tt.repoErr}
 			status := &workflowCheckerStub{status: tt.status, err: tt.statusErr}
-			handler := (&getHandler{repo: repo, status: status}).Handler()
+			handler := (&getHandler{repo: repo, client: status}).Handler()
 			request := GetRequest{ID: uuid.MustOrdered()}
 
 			got, err := handler(testContext(t), request)
 			assert.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.wantResult, got)
+			if tt.repoErr == nil {
+				assert.Equal(t, result.ID, status.id)
+				assert.True(t, status.called)
+			} else {
+				assert.False(t, status.called)
+			}
 			assert.Equalf(
 				t,
 				request.ID,
@@ -63,14 +99,16 @@ func TestGetHandler(t *testing.T) {
 type workflowCheckerStub struct {
 	status workflow.InstanceStatus
 	err    error
-	id     string
+	id     uuid.UUID
+	called bool
 }
 
-func (w *workflowCheckerStub) GetStatus(
+func (w *workflowCheckerStub) Status(
 	_ context.Context,
-	id string,
+	id uuid.UUID,
 ) (workflow.InstanceStatus, error) {
 	w.id = id
+	w.called = true
 	return w.status, w.err
 }
 
