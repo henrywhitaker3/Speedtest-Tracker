@@ -9,8 +9,9 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-telegram/bot v1.32.0
 	github.com/gotify/go-api-client/v2 v2.0.4
+	github.com/henrywhitaker3/ctxgen v1.0.1
 	github.com/henrywhitaker3/windowframe/v2 v2.7.7
-	github.com/italypaleale/francis v0.4.1
+	github.com/italypaleale/francis v0.4.2
 	github.com/joho/godotenv v1.5.1
 	github.com/labstack/echo/v5 v5.5.0
 	github.com/orandin/slog-gorm v1.4.0
@@ -85,7 +86,6 @@ require (
 	github.com/grafana/otel-profiling-go v0.7.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/hashicorp/go-version v1.7.0 // indirect
-	github.com/henrywhitaker3/ctxgen v1.0.1 // indirect
 	github.com/italypaleale/go-kit v1.9.2 // indirect
 	github.com/italypaleale/go-sql-utils v0.3.15 // indirect
 	github.com/jackc/pgerrcode v0.0.0-20250907135507-afb5586c32a6 // indirect
