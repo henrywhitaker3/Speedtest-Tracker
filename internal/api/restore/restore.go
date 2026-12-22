@@ -2,6 +2,8 @@ package restore
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -50,6 +52,55 @@ type LegacyResult struct {
 	ServerHost string     `json:"server_host"`
 	URL        string     `json:"url"`
 	Failed     int        `json:"failed"`
+}
+
+func (r *LegacyResult) UnmarshalJSON(data []byte) error {
+	type legacyResult LegacyResult
+	decoded := struct {
+		*legacyResult
+		ID       legacyNumber[int]     `json:"id"`
+		Ping     legacyNumber[float64] `json:"ping"`
+		Download legacyNumber[float64] `json:"download"`
+		Upload   legacyNumber[float64] `json:"upload"`
+		ServerID legacyNumber[int]     `json:"server_id"`
+		Failed   legacyNumber[int]     `json:"failed"`
+	}{
+		legacyResult: (*legacyResult)(r),
+		ID:           legacyNumber[int]{value: r.ID},
+		Ping:         legacyNumber[float64]{value: r.Ping},
+		Download:     legacyNumber[float64]{value: r.Download},
+		Upload:       legacyNumber[float64]{value: r.Upload},
+		ServerID:     legacyNumber[int]{value: r.ServerID},
+		Failed:       legacyNumber[int]{value: r.Failed},
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	r.ID = decoded.ID.value
+	r.Ping = decoded.Ping.value
+	r.Download = decoded.Download.value
+	r.Upload = decoded.Upload.value
+	r.ServerID = decoded.ServerID.value
+	r.Failed = decoded.Failed.value
+	return nil
+}
+
+type legacyNumber[T int | float64] struct {
+	value T
+}
+
+func (n *legacyNumber[T]) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		var value string
+		if err := json.Unmarshal(data, &value); err != nil {
+			return err
+		}
+		if !json.Valid([]byte(value)) || strings.TrimSpace(value) == "null" {
+			return fmt.Errorf("invalid numeric string %q", value)
+		}
+		data = []byte(value)
+	}
+	return json.Unmarshal(data, &n.value)
 }
 
 type RestoreResponse struct {

@@ -35,7 +35,7 @@ The backup must be the JSON file downloaded from v1, whose top-level value is an
 ]
 ```
 
-`created_at` and `updated_at` must use Go's `time.RFC3339Nano` format. The importer interprets `download` and `upload` as megabits per second, as used by the v1 backup format. A non-zero `failed` value imports the result as an errored result.
+`created_at` and `updated_at` must use Go's `time.RFC3339Nano` format. Numeric fields can be JSON numbers or strings containing numbers. The importer interprets `download` and `upload` as megabits per second, as used by the v1 backup format. A non-zero `failed` value imports the result as an errored result.
 
 ## Restore through the UI
 
