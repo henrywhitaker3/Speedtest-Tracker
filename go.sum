@@ -209,8 +209,8 @@ github.com/henrywhitaker3/windowframe/v2 v2.7.7 h1:3CczX0OcV/8aDigL0dV6qX1LS+7Hp
 github.com/henrywhitaker3/windowframe/v2 v2.7.7/go.mod h1:h9oMEZubXDnI1wuNDEXRZwNe3oHWCdHGquEMkv0KqY0=
 github.com/iancoleman/orderedmap v0.3.0 h1:5cbR2grmZR/DiVt+VJopEhtVs9YGInGIxAoMJn+Ichc=
 github.com/iancoleman/orderedmap v0.3.0/go.mod h1:XuLcCUkdL5owUCQeF2Ue9uuw1EptkJDkXXS7VoV7XGE=
-github.com/italypaleale/francis v0.4.1 h1:5qRhNuAEtApbbBbKZeGR9C2St3MxYgWEGu/jR5Kz0f8=
-github.com/italypaleale/francis v0.4.1/go.mod h1:8bh6QzNuStd2ZLE7+BxWkMS/1z7QFwr5kuF2OTK3Xvw=
+github.com/italypaleale/francis v0.4.2 h1:rAFFq98AeeCv3nLqKg3nfo2RydLY1FcGqLDfLmehoW8=
+github.com/italypaleale/francis v0.4.2/go.mod h1:8bh6QzNuStd2ZLE7+BxWkMS/1z7QFwr5kuF2OTK3Xvw=
 github.com/italypaleale/go-kit v1.9.2 h1:/2UZBs9qVsHhBlxNHBxaHcZW17ejua4GkPcq3EFLtu4=
 github.com/italypaleale/go-kit v1.9.2/go.mod h1:tHQECwvNhSEtyxcr/fIJ+cuSWMVaaHwDGgVMdRwM/sA=
 github.com/italypaleale/go-sql-utils v0.3.15 h1:x955AD1dUDHEmWQ6hxAFIoZzqt4RevneqRIhn1YGuw4=
