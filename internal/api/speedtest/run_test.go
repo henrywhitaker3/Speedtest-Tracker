@@ -8,128 +8,44 @@ import (
 	"strings"
 	"testing"
 
-	"time"
-
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	authactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
-	speedtestactor "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/speedtest"
 	"github.com/henrywhitaker3/windowframe/v2/uuid"
-	"github.com/italypaleale/francis/builtin/workflow"
 	"github.com/labstack/echo/v5"
 )
 
 func TestRunHandler(t *testing.T) {
 	result := &results.Result{ID: uuid.MustOrdered()}
-	createErr := errors.New("create result")
-	startErr := errors.New("start workflow")
-	limiterErr := errors.New("limiter failed")
-
+	runErr := errors.New("run failed")
 	tests := []struct {
-		name           string
-		limiterAllowed bool
-		limiterErr     error
-		createErr      error
-		startErr       error
-		wantID         uuid.UUID
-		wantErr        error
-		wantCreate     bool
-		wantStart      bool
-		wantDelete     bool
+		name    string
+		allowed bool
+		err     error
+		wantErr error
+		wantRun bool
 	}{
-		{
-			name:           "creates a result and starts its workflow",
-			limiterAllowed: true,
-			wantID:         result.ID,
-			wantCreate:     true,
-			wantStart:      true,
-		},
-		{
-			name:           "wraps result creation errors",
-			limiterAllowed: true,
-			createErr:      createErr,
-			wantErr:        createErr,
-			wantCreate:     true,
-		},
-		{
-			name:           "wraps workflow start errors and deletes the result",
-			limiterAllowed: true,
-			startErr:       startErr,
-			wantErr:        startErr,
-			wantCreate:     true,
-			wantStart:      true,
-			wantDelete:     true,
-		},
+		{name: "runs test", allowed: true, wantRun: true},
+		{name: "wraps run error", allowed: true, err: runErr, wantErr: runErr, wantRun: true},
 		{name: "rejects rate limited request", wantErr: echo.ErrTooManyRequests},
-		{name: "rejects limiter error", limiterErr: limiterErr, wantErr: echo.ErrTooManyRequests},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := &resultCreatorStub{result: result, err: tt.createErr}
-			workflow := &workflowRunnerStub{err: tt.startErr}
-			limiter := &rateLimiterStub{allowed: tt.limiterAllowed, err: tt.limiterErr}
-			handler := (&runHandler{repo: repo, workflow: workflow, limiter: limiter}).Handler()
-
-			got, err := handler(testContext(t), nil)
+			client := &runClientStub{allowed: tt.allowed, result: result, err: tt.err}
+			ctx := testContext(t)
+			got, err := (&runHandler{client: client}).Handler()(ctx, nil)
 			assert.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr == nil && (got == nil || got.ID != tt.wantID) {
-				assert.Failf(
-					t,
-					"assertion failed",
-					"Handler() result = %v, want ID %q",
-					got,
-					tt.wantID,
-				)
+			assert.True(t, client.allowCalled)
+			assert.Equal(t, tt.wantRun, client.runCalled)
+			if tt.wantErr != nil {
+				assert.Nil(t, got)
+				return
 			}
-			assert.Equalf(
-				t,
-				tt.wantCreate,
-				repo.called,
-				"Create called = %t, want %t",
-				repo.called,
-				tt.wantCreate,
-			)
-			assert.Equalf(
-				t,
-				tt.wantStart,
-				workflow.called,
-				"workflow Start called = %t, want %t",
-				workflow.called,
-				tt.wantStart,
-			)
-			assert.Equalf(
-				t,
-				tt.wantDelete,
-				repo.deleteCalled,
-				"Delete called = %t, want %t",
-				repo.deleteCalled,
-				tt.wantDelete,
-			)
-			if tt.wantDelete && repo.deletedID != result.ID {
-				assert.Failf(
-					t,
-					"assertion failed",
-					"deleted result ID = %q, want %q",
-					repo.deletedID,
-					result.ID,
-				)
-			}
-			if tt.wantStart {
-				input, ok := workflow.input.(speedtestactor.RunWorkflow)
-				if !ok || input.Result.ID != result.ID {
-					assert.Failf(
-						t,
-						"assertion failed",
-						"workflow input = %#v, want result %q",
-						workflow.input,
-						result.ID,
-					)
-				}
-			}
-			assert.Equal(t, "test", limiter.key)
+			require.NotNil(t, got)
+			assert.Equal(t, result.ID, got.ID)
 		})
 	}
 }
@@ -185,12 +101,8 @@ func TestRunEndpointAuthentication(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			service := &runEndpointInvokerStub{sessionErr: tt.sessionErr}
 			tokenRepo := &tokenRepoStub{err: tt.tokenErr}
-			runner := &workflowRunnerStub{}
-			run := (&runHandler{
-				repo:     &resultCreatorStub{result: result},
-				workflow: runner,
-				limiter:  &rateLimiterStub{allowed: true},
-			}).Handler()
+			client := &runClientStub{allowed: true, result: result}
+			run := (&runHandler{client: client}).Handler()
 
 			e := echo.New()
 			e.Use(authapi.Middleware(authapi.MiddlewareOpts{
@@ -231,9 +143,9 @@ func TestRunEndpointAuthentication(t *testing.T) {
 			assert.Equalf(
 				t,
 				tt.wantRunCall,
-				runner.called,
-				"workflow Start called = %t, want %t",
-				runner.called,
+				client.runCalled,
+				"Run called = %t, want %t",
+				client.runCalled,
 				tt.wantRunCall,
 			)
 			assert.Equalf(
@@ -265,40 +177,22 @@ func TestRunEndpointAuthentication(t *testing.T) {
 	}
 }
 
-type resultCreatorStub struct {
-	result *results.Result
-	err    error
-	called bool
-
-	deleteCalled bool
-	deletedID    uuid.UUID
+type runClientStub struct {
+	allowed     bool
+	result      *results.Result
+	err         error
+	allowCalled bool
+	runCalled   bool
 }
 
-func (r *resultCreatorStub) Create(context.Context) (*results.Result, error) {
-	r.called = true
-	return r.result, r.err
+func (s *runClientStub) Allowed(context.Context) bool {
+	s.allowCalled = true
+	return s.allowed
 }
 
-func (r *resultCreatorStub) Delete(_ context.Context, id uuid.UUID) error {
-	r.deleteCalled = true
-	r.deletedID = id
-	return nil
-}
-
-type workflowRunnerStub struct {
-	err    error
-	input  any
-	called bool
-}
-
-func (r *workflowRunnerStub) Start(
-	_ context.Context,
-	input any,
-	_ ...workflow.StartOption,
-) (string, bool, error) {
-	r.called = true
-	r.input = input
-	return "workflow-id", true, r.err
+func (s *runClientStub) Run(context.Context) (*results.Result, error) {
+	s.runCalled = true
+	return s.result, s.err
 }
 
 type runEndpointInvokerStub struct {
@@ -324,15 +218,4 @@ func (s *tokenRepoStub) Validate(_ context.Context, token string) error {
 	s.called = true
 	s.token = token
 	return s.err
-}
-
-type rateLimiterStub struct {
-	allowed bool
-	err     error
-	key     string
-}
-
-func (s *rateLimiterStub) Allow(_ context.Context, key string) (bool, time.Duration, error) {
-	s.key = key
-	return s.allowed, 0, s.err
 }

@@ -8,13 +8,13 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/audit"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/italypaleale/francis/actor"
+	"github.com/italypaleale/francis/builtin/ratelimit"
 	"github.com/italypaleale/francis/builtin/workflow"
 	"github.com/italypaleale/francis/host/local"
 )
 
 type RegisterActorOpts struct {
 	Host         *local.Host
-	CronjobRepo  resultCreator
 	WorkflowRepo workflowRepo
 	Schedule     string
 	Runner       testRunner
@@ -24,7 +24,9 @@ type RegisterActorOpts struct {
 	Logger       audit.Logger
 }
 
-func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
+func RegisterActor(
+	opts RegisterActorOpts,
+) (*workflow.WorkflowService, *ratelimit.RateLimit, error) {
 	workflow, err := buildWorkflow(WorkflowOpts{
 		Host:     opts.Host,
 		Runner:   opts.Runner,
@@ -33,23 +35,10 @@ func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 		Weather:  opts.Weather,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("build workflow: %w", err)
+		return nil, nil, fmt.Errorf("build workflow: %w", err)
 	}
 	if err := opts.Host.RegisterBuiltInActor(workflow); err != nil {
-		return nil, fmt.Errorf("register workflow: %w", err)
-	}
-
-	job, err := newTestCronjob(
-		opts.CronjobRepo,
-		workflow.Service(opts.Host.Service()),
-		opts.Schedule,
-		opts.Logger,
-	)
-	if err != nil {
-		return nil, err
-	}
-	if err := opts.Host.RegisterBuiltInActor(job); err != nil {
-		return nil, fmt.Errorf("register speedtest cronjob: %w", err)
+		return nil, nil, fmt.Errorf("register workflow: %w", err)
 	}
 
 	if err := opts.Host.RegisterSingletonActor(
@@ -61,10 +50,33 @@ func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 			}
 		},
 	); err != nil {
-		return nil, fmt.Errorf("register server lister: %w", err)
+		return nil, nil, fmt.Errorf("register server lister: %w", err)
 	}
 
-	return workflow.Service(opts.Host.Service()), nil
+	runLimiter, err := ratelimit.New(
+		"run",
+		ratelimit.WithPer(time.Minute),
+		ratelimit.WithRate(3),
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("init run limiter: %w", err)
+	}
+	if err := opts.Host.RegisterBuiltInActor(runLimiter); err != nil {
+		return nil, nil, fmt.Errorf("register run limiter: %w", err)
+	}
+
+	return workflow.Service(opts.Host.Service()), runLimiter, nil
+}
+
+func RegisterCronjob(host *local.Host, c runClient, schedule string, logger audit.Logger) error {
+	job, err := newTestCronjob(c, schedule, logger)
+	if err != nil {
+		return fmt.Errorf("build cronjob: %w", err)
+	}
+	if err := host.RegisterBuiltInActor(job); err != nil {
+		return fmt.Errorf("register speedtest cronjob: %w", err)
+	}
+	return nil
 }
 
 type serverListerState struct {
