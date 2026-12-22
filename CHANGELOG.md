@@ -1,3 +1,21 @@
+## [2.12.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.12.0..v2.12.1) - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- *(restore)* Add handling for floats/bools to be wrapped in quotes - ([593ece8](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/593ece8ebed87edaab19379dfd977d456977467b))
+
+### 💼 Other
+
+- *(speedtest)* Decouple speedtest endpoint from actor runtime - ([cb8dc85](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/cb8dc858b71370bbfd7bec78d6105460651fa5a5))
+
+### 🚜 Refactor
+
+- *(api)* Decouple config endpoints from actor runtime - ([7114f47](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/7114f4719fe5f42322f2a65945808027c4ab83eb))
+- *(auth)* Decouple the api from the actor runtime - ([b10c5be](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/b10c5be8a33bd9420988ba08b87789dd6e213d0d))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/italypaleale/francis to v0.4.2 - ([47cdafa](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/47cdafab8e3f01874c143c52f28f960cf388bd86))
 ## [2.12.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.11.3..v2.12.0) - 2026-12-21
 
 ### 🚀 Features
