@@ -4,19 +4,28 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/henrywhitaker3/windowframe/v2/http"
-	"github.com/italypaleale/francis/actor"
 )
+
+type WeatherClient interface {
+	backfillDispatchClient
+	backfillStatusClient
+}
+
+type ListServerClient interface {
+	listServersClient
+}
 
 func RegisterRoutes(
 	h *http.HTTP,
 	conf *config.Config,
-	host *actor.Service,
+	weatherClient WeatherClient,
+	listServersClient ListServerClient,
 	provider weather.Provider,
 ) {
 	h.Register(&configHandler{conf: *conf})
 	h.Register(&notificationsHandler{conf: conf.Notifications})
-	h.Register(&listServersHandler{invoker: host})
+	h.Register(&listServersHandler{client: listServersClient})
 	h.Register(&getCurrentWeatherHandler{p: provider})
-	h.Register(&historicalWeatherStatusHandler{lister: host})
-	h.Register(&historicalWeatherBackfillHandler{dispatcher: host})
+	h.Register(&historicalWeatherStatusHandler{client: weatherClient})
+	h.Register(&historicalWeatherBackfillHandler{client: weatherClient})
 }

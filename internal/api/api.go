@@ -44,6 +44,8 @@ func New(
 	db *gorm.DB,
 	host *local.Host,
 	authClient authapi.AuthClient,
+	weatherClient configapi.WeatherClient,
+	listClient configapi.ListServerClient,
 	runner *workflow.WorkflowService,
 	serverLister intspeedtest.Provider,
 	logger *audit.Service,
@@ -89,7 +91,17 @@ func New(
 		h.Use(middleware)
 	}
 	h.Use(audit.LogAction(logger, auditLogRoutes()))
-	if err := registerRoutes(h, db, host, authClient, runner, conf, logger); err != nil {
+	if err := registerRoutes(
+		h,
+		db,
+		host,
+		authClient,
+		weatherClient,
+		listClient,
+		runner,
+		conf,
+		logger,
+	); err != nil {
 		return nil, err
 	}
 	registerValidators(h)
@@ -246,12 +258,14 @@ func registerRoutes(
 	h *http.HTTP,
 	db *gorm.DB,
 	host *local.Host,
-	client authapi.AuthClient,
+	authClient authapi.AuthClient,
+	weatherClient configapi.WeatherClient,
+	listClient configapi.ListServerClient,
 	runner *workflow.WorkflowService,
 	conf *config.Config,
 	logger *audit.Service,
 ) error {
-	if err := authapi.RegisterRoutes(h, client, db, conf); err != nil {
+	if err := authapi.RegisterRoutes(h, authClient, db, conf); err != nil {
 		return fmt.Errorf("register auth routes: %w", err)
 	}
 	if err := speedtest.Register(h, db, host, runner); err != nil {
@@ -270,7 +284,7 @@ func registerRoutes(
 			return fmt.Errorf("build weather provider: %w", err)
 		}
 	}
-	configapi.RegisterRoutes(h, conf, host.Service(), provider)
+	configapi.RegisterRoutes(h, conf, weatherClient, listClient, provider)
 	restore.Register(h, db)
 	compat.Register(h, db)
 	auditapi.RegisterRoutes(h, logger)
