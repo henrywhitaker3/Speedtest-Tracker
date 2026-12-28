@@ -15,9 +15,10 @@
 
 <script setup lang="ts">
 import type { TimelineItem } from '@nuxt/ui'
-import type { SpeedtestWorkflowStatus, SpeedtestWorkflowStep, WorkflowStepStatus } from '~/client'
+import type { SpeedtestResult, SpeedtestWorkflowStatus, SpeedtestWorkflowStep, WorkflowStepStatus } from '~/client'
 
 const props = defineProps<{
+  result: SpeedtestResult
   status: SpeedtestWorkflowStatus
 }>()
 
@@ -42,13 +43,19 @@ const buildTimelineItem = (step: SpeedtestWorkflowStep): TimelineItem => {
   if (step.status == 'skipped') {
     date = new Date(step.completed_at as string)
   }
+  let icon = stepIcon(step.status)
+  let stepClass = stepIndicatorClass(step.status)
+  if (step.name === 'run test' && (props.result.complete && props.result.error)) {
+    icon = failedIcon
+    stepClass = failedClass
+  }
   return {
     title: prettyName(step.name),
     date: formatDatetime(date),
-    icon: stepIcon(step.status),
+    icon: icon,
     description: desc,
     ui: {
-      indicator: stepIndicatorClass(step.status)
+      indicator: stepClass
     }
   }
 }
@@ -101,6 +108,8 @@ const description = (name?: string) => {
   }
 }
 
+const failedIcon = 'i-fluent-mdl2-error'
+
 const stepIcon = (status?: WorkflowStepStatus): string | undefined => {
   switch (status) {
     case 'pending':
@@ -110,13 +119,15 @@ const stepIcon = (status?: WorkflowStepStatus): string | undefined => {
     case 'completed':
       return 'i-akar-icons-check'
     case 'failed':
-      return 'i-fluent-mdl2-error'
+      return failedIcon
     case 'skipped':
       return 'i-codicon-skip'
     default:
       return undefined
   }
 }
+
+const failedClass = 'bg-error text-inverted group-data-[state=active]:bg-error/90 group-data-[state=completed]:bg-error/90'
 
 const stepIndicatorClass = (status?: WorkflowStepStatus): string => {
   switch (status) {
@@ -125,7 +136,7 @@ const stepIndicatorClass = (status?: WorkflowStepStatus): string => {
     case 'running':
       return 'bg-primary text-inverted group-data-[state=active]:bg-info group-data-[state=completed]:bg-info'
     case 'failed':
-      return 'bg-error text-inverted group-data-[state=active]:bg-error/90 group-data-[state=completed]:bg-error/90'
+      return failedClass
     case 'skipped':
       return 'bg-muted group-data-[state=active]:bg-muted group-data-[state=completed]:bg-muted group-data-[state=completed]:text-muted'
     default:

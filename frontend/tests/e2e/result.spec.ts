@@ -38,6 +38,30 @@ test('shows a completed result with its details and workflow', async ({ page }) 
   await expect(page.getByText('"result-1"').last()).toBeVisible()
 })
 
+for (const status of ['completed', 'failed']) {
+  test(`shows a failed run test indicator when the result has an error and the step is ${status}`, async ({ page }) => {
+    await mockApi(page, {
+      result: {
+        body: {
+          ...result,
+          error: 'Speedtest failed',
+          status: {
+            steps: [{ ...result.status.steps[0], status }]
+          }
+        }
+      }
+    })
+
+    await page.goto(`/results/${result.id}`)
+
+    const step = page.locator('[data-slot="item"]').filter({ hasText: 'Run Test' })
+    const indicator = step.locator('[data-slot="indicator"]')
+    await expect(indicator).toBeVisible()
+    await expect(indicator).toHaveClass(/\bbg-error\b/)
+    await expect(indicator.locator('[data-slot="icon"]')).toHaveClass(/\bi-fluent-mdl2:error\b/)
+  })
+}
+
 test('does not show the timeline when the result has no workflow status', async ({ page }) => {
   await mockApi(page, {
     result: { body: { ...result, status: undefined } }
