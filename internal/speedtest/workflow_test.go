@@ -164,6 +164,7 @@ func TestSpeedtestWorkflow(t *testing.T) {
 		pickServerErr          error
 		freshErr               error
 		runnerErr              error
+		runnerErrors           []error
 		updateErr              error
 		complete               bool
 		wantStatus             workflow.Status
@@ -197,13 +198,35 @@ func TestSpeedtestWorkflow(t *testing.T) {
 			},
 		},
 		{
+			name:          "stores a successful result on the final attempt",
+			notifications: true,
+			runnerErrors: []error{
+				errors.New("first failure"),
+				errors.New("second failure"),
+				nil,
+			},
+			wantStatus:          workflow.StatusCompleted,
+			wantPickServerCalls: 1,
+			wantFreshCalls:      4,
+			wantRunnerCalls:     maxRunAttempts,
+			wantUpdateCalls:     1,
+			wantNotificationPhases: []notifications.Phase{
+				notifications.PreRun,
+				notifications.PostRun,
+			},
+			wantAttempts: map[string]int{"run test": maxRunAttempts, "store result": 1},
+			wantStepStatus: map[string]workflow.StepStatus{
+				"run test": workflow.StepCompleted,
+			},
+		},
+		{
 			name:                "stores runner failures and sends post-run notifications",
 			notifications:       true,
 			runnerErr:           errors.New("speedtest failed"),
 			wantStatus:          workflow.StatusCompleted,
 			wantPickServerCalls: 1,
-			wantFreshCalls:      2,
-			wantRunnerCalls:     1,
+			wantFreshCalls:      4,
+			wantRunnerCalls:     3,
 			wantUpdateCalls:     1,
 			wantNotificationPhases: []notifications.Phase{
 				notifications.PreRun,
@@ -213,7 +236,7 @@ func TestSpeedtestWorkflow(t *testing.T) {
 			wantAttempts: map[string]int{
 				"notify":                 1,
 				"pre-run notifications":  1,
-				"run test":               1,
+				"run test":               3,
 				"store result":           1,
 				"post-run notifications": 1,
 			},
@@ -369,6 +392,7 @@ func TestSpeedtestWorkflow(t *testing.T) {
 			runner := &workflowRunnerStub{
 				pickErr:        tt.pickServerErr,
 				runErr:         tt.runnerErr,
+				runErrors:      tt.runnerErrors,
 				pickedServerID: 42,
 			}
 			notifier := &workflowNotifierStub{
@@ -416,6 +440,9 @@ func TestSpeedtestWorkflow(t *testing.T) {
 				assert.Equal(t, result.ID, updated.ID)
 				assert.True(t, updated.Complete)
 				assert.Equal(t, tt.wantResultError, errorString(updated.Error))
+				if len(tt.runnerErrors) > 0 {
+					assert.Nil(t, updated.Error)
+				}
 			}
 		})
 	}
@@ -465,6 +492,7 @@ type workflowRunnerStub struct {
 	mu             sync.Mutex
 	pickErr        error
 	runErr         error
+	runErrors      []error
 	pickCalls      int
 	calls          int
 	pickedServerID int
@@ -483,6 +511,9 @@ func (r *workflowRunnerStub) Run(_ context.Context, serverID int, _ *results.Res
 	defer r.mu.Unlock()
 	r.calls++
 	r.runServerID = serverID
+	if r.calls <= len(r.runErrors) {
+		return r.runErrors[r.calls-1]
+	}
 	return r.runErr
 }
 
