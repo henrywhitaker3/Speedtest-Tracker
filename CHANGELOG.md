@@ -1,3 +1,30 @@
+## [2.13.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.12.1..v2.13.0) - 2026-12-28
+
+### 🚀 Features
+
+- Add retry mechanism to speedtests - ([4fb0ffb](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/4fb0ffb09aca4c6335a1d4e0907414023c245b85))
+
+### 🐛 Bug Fixes
+
+- *(api)* Only return weather code for unauthenticated users - ([1dd29e1](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/1dd29e1b881006bed4a4266805c20709317e7a9d))
+- *(api)* Only return weather code for unauth users from timeseries endpoint - ([db4e267](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/db4e267ab1af4072b91a3453edb04bae6f0d412b))
+- *(ui)* Show the run test workflow step as errored when the test failed - ([e5b6f31](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/e5b6f31aca7250d4af055e984444a401692e83dc))
+- Allow configuring retry backoff timing to speed up tests - ([3f1641b](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/3f1641b2bf9214740c24b1e5fd96ab0d95cb08c4))
+
+### 📦 Dependencies
+
+- *(deps)* Update windowframe to v2.8.0 - ([e9bb8ce](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/e9bb8ce7072ca09a02ac9a8973e13c3313164a96))
+- *(deps)* Update module github.com/adhocore/gronx to v1.20.18 - ([d62b168](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/d62b16837a17bb2f94da5eeba67a30fbe631a5e2))
+- *(deps)* Update module github.com/go-telegram/bot to v1.33.0 - ([f127620](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/f127620989c5a85b592d8d12d92806f5026393e7))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(types)* Update types usage from generated client - ([5818273](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/5818273ae611b6e47b3cf83745b3b4e6f0a88a27))
+
+### 🧪 Testing
+
+- Increase deadline waiting for workflow completion - ([decc586](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/decc586eac8c9b1cc0050ebc4beaae2d4c66b84e))
+- Update timeseries tests for weather anonymisation - ([b036bc9](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/b036bc99f5010f8be4e450a678b3fc6a0981f5d1))
 ## [2.12.1](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.12.0..v2.12.1) - 2026-12-22
 
 ### 🐛 Bug Fixes
