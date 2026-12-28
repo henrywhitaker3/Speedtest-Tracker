@@ -57,12 +57,12 @@ import { crosshair } from '@tanstack/charts/crosshair'
 import { d3Curve } from '@tanstack/charts/d3/shape'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
-import type { ResultsStat } from '~/client'
+import type { SpeedtestStat } from '~/client'
 import { scaleTime } from 'd3-scale'
 import { curveMonotoneX } from 'd3-shape'
 
 const props = defineProps<{
-  data: ResultsStat[]
+  data: SpeedtestStat[]
   showWeather: boolean
   timeDomain?: readonly [Date, Date]
 }>()

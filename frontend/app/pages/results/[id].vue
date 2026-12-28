@@ -90,14 +90,14 @@
 </template>
 
 <script setup lang="ts">
-import { getResult, type SpeedtestGetResponse, type WeatherWeather } from '~/client'
+import { getResult, type SpeedtestGetResponse, type SpeedtestWeather } from '~/client'
 import { useSpeedtestCompleted } from '~/events/speedtest'
 import { useIntervalFn } from '@vueuse/core'
 
 const route = useRoute()
 const { formatDatetime } = useDate()
 
-const result = ref<SpeedtestGetResponse & { weather?: WeatherWeather }>()
+const result = ref<SpeedtestGetResponse & { weather?: SpeedtestWeather }>()
 const error = ref<string>()
 const isLoading = ref(true)
 

@@ -26,11 +26,11 @@
 </template>
 
 <script setup lang="ts">
-import { timeseries, type ResultsStat } from '~/client'
+import { timeseries, type SpeedtestStat } from '~/client'
 import { useRefreshData } from '~/events/speedtest'
 import { useLocalStorage } from '@vueuse/core'
 
-const stats = ref<ResultsStat[]>()
+const stats = ref<SpeedtestStat[]>()
 
 const showWeather = useLocalStorage('speedtest-tracker:chart-weather', true)
 const period = useLocalStorage<PickerPeriod>('speedtest-tracker:chart-range', '24h')

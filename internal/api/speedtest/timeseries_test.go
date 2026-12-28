@@ -40,8 +40,10 @@ func TestTimeseriesHandlerSamplesResults(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, *got, maxTimeseriesPoints)
 	assert.Equal(t, -time.Second, repo.period)
-	assert.Equal(t, stats[0], (*got)[0])
-	assert.Equal(t, stats[len(stats)-1], (*got)[len(*got)-1])
+	assert.Equal(t, stats[0].CreatedAt, (*got)[0].CreatedAt)
+	assert.Equal(t, stats[0].Download, (*got)[0].Download)
+	assert.Equal(t, stats[len(stats)-1].CreatedAt, (*got)[len(*got)-1].CreatedAt)
+	assert.Equal(t, stats[len(stats)-1].Download, (*got)[len(*got)-1].Download)
 	for i := 1; i < len(*got); i++ {
 		assert.True(t, (*got)[i].CreatedAt.After((*got)[i-1].CreatedAt))
 		assert.Equal(t, (*got)[i].CreatedAt.Unix(), *(*got)[i].Download)
@@ -54,7 +56,7 @@ func TestTimeseriesHandlerKeepsSmallResultsAndDefaultsPeriod(t *testing.T) {
 	got, err := (&timeseriesHandler{repo: repo}).Handler()(testContext(t), TimeseriesRequest{})
 	require.NoError(t, err)
 	assert.Equal(t, 24*time.Hour, repo.period)
-	assert.Equal(t, stats, *got)
+	assert.Equal(t, []Stat{{Download: new(int64(42))}, {Upload: new(int64(5))}}, *got)
 }
 
 func TestTimeseriesHandlerReturnsRepositoryError(t *testing.T) {

@@ -16,10 +16,10 @@
 
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import type { ResultsStat } from '~/client'
+import type { SpeedtestStat } from '~/client'
 
 const props = defineProps<{
-  data: ResultsStat[]
+  data: SpeedtestStat[]
   timeDomain?: readonly [Date, Date]
 }>()
 
