@@ -281,15 +281,6 @@ export type ResultsSpeedtestOutput = {
     upload?: ResultsMeasurement;
 };
 
-export type ResultsStat = {
-    created_at?: string;
-    download?: number | null;
-    id?: UuidUuid;
-    ping?: number | null;
-    upload?: number | null;
-    weather?: WeatherWeather;
-};
-
 export type SpeedtestGetResponse = {
     complete?: boolean;
     created_at?: string;
@@ -306,7 +297,7 @@ export type SpeedtestGetResponse = {
     updated_at?: string;
     upload?: number | null;
     url?: string | null;
-    weather?: WeatherWeather;
+    weather?: SpeedtestWeather;
 };
 
 export type SpeedtestResult = {
@@ -324,7 +315,7 @@ export type SpeedtestResult = {
     updated_at?: string;
     upload?: number | null;
     url?: string | null;
-    weather?: WeatherWeather;
+    weather?: SpeedtestWeather;
 };
 
 export type SpeedtestRunResponse = {
@@ -338,6 +329,22 @@ export type SpeedtestServer = {
     location?: string;
     name?: string;
     port?: number;
+};
+
+export type SpeedtestStat = {
+    created_at?: string;
+    download?: number | null;
+    id?: UuidUuid;
+    ping?: number | null;
+    upload?: number | null;
+    weather?: SpeedtestWeather;
+};
+
+export type SpeedtestWeather = {
+    code?: WeatherWeatherCode;
+    precipitation?: number | null;
+    temperature?: number | null;
+    wind_speed?: number | null;
 };
 
 export type SpeedtestWorkflowStatus = {
@@ -358,14 +365,6 @@ export type SpeedtestWorkflowStep = {
  * UUID
  */
 export type UuidUuid = string;
-
-export type WeatherWeather = {
-    code?: WeatherWeatherCode;
-    precipitation?: number;
-    result_id?: UuidUuid;
-    temperature?: number;
-    wind_speed?: number;
-};
 
 export type WeatherWeatherCode = {
     emoji: string;
@@ -1162,7 +1161,7 @@ export type TimeseriesResponses = {
     /**
      * OK
      */
-    200: Array<ResultsStat>;
+    200: Array<SpeedtestStat>;
 };
 
 export type TimeseriesResponse = TimeseriesResponses[keyof TimeseriesResponses];

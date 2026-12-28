@@ -10,6 +10,7 @@ import (
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
 	"github.com/henrywhitaker3/windowframe/v2/http/httperrors"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
+	"github.com/henrywhitaker3/windowframe/v2/uuid"
 	"github.com/labstack/echo/v5"
 )
 
@@ -27,8 +28,17 @@ type TimeseriesRequest struct {
 	Period duration.StringDuration `query:"period" description:"The time range to pick from" validate:"timeseries_period" default:"24h"`
 }
 
-func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []results.Stat] {
-	return func(c *echo.Context, req TimeseriesRequest) (*[]results.Stat, error) {
+type Stat struct {
+	ID        uuid.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	Ping      *float64  `json:"ping"`
+	Download  *int64    `json:"download"`
+	Upload    *int64    `json:"upload"`
+	Weather   *Weather  `json:"weather,omitempty"`
+}
+
+func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []Stat] {
+	return func(c *echo.Context, req TimeseriesRequest) (*[]Stat, error) {
 		ctx, span := tracing.NewSpan(c.Request().Context(), "Speedtest timeseries")
 		defer span.End()
 
@@ -42,7 +52,20 @@ func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []resu
 		}
 
 		stats = sampleTimeseries(stats, maxTimeseriesPoints)
-		return &stats, nil
+
+		out := []Stat{}
+		for _, v := range stats {
+			out = append(out, Stat{
+				ID:        v.ID,
+				CreatedAt: v.CreatedAt,
+				Ping:      v.Ping,
+				Download:  v.Download,
+				Upload:    v.Upload,
+				Weather:   anonymiseWeather(c, v.Weather),
+			})
+		}
+
+		return &out, nil
 	}
 }
 
