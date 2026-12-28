@@ -11,6 +11,17 @@ import (
 	"gorm.io/gorm"
 )
 
+type Weather struct {
+	// WMO weather interpretation code.
+	Code weather.WeatherCode `json:"code"`
+	// Degrees Celsius.
+	Temperature *float64 `json:"temperature,omitempty"`
+	// Millimetres of rain and snow over the past hour.
+	Precipitation *float64 `json:"precipitation,omitempty"`
+	// Metres per second.
+	WindSpeed *float64 `json:"wind_speed,omitempty"`
+}
+
 type Result struct {
 	ID         uuid.UUID                `json:"id"`
 	CreatedAt  time.Time                `json:"created_at"`
@@ -26,7 +37,7 @@ type Result struct {
 	Error      *string                  `json:"error,omitempty"`
 	Complete   bool                     `json:"complete"`
 	Raw        *results.SpeedtestOutput `json:"raw,omitempty"`
-	Weather    *weather.Weather         `json:"weather,omitempty"`
+	Weather    *Weather                 `json:"weather,omitempty"`
 }
 
 func convert(c *echo.Context, r results.Result) Result {
@@ -44,7 +55,7 @@ func convert(c *echo.Context, r results.Result) Result {
 		URL:        r.URL,
 		Error:      r.Error,
 		Complete:   r.Complete,
-		Weather:    r.Weather,
+		Weather:    anonymiseWeather(c, r.Weather),
 	}
 
 	var output *results.SpeedtestOutput
@@ -63,6 +74,26 @@ func convert(c *echo.Context, r results.Result) Result {
 	}
 
 	out.Raw = output
+
+	return out
+}
+
+func anonymiseWeather(c *echo.Context, w *weather.Weather) *Weather {
+	if w == nil {
+		return nil
+	}
+	out := &Weather{
+		Code:          w.Code,
+		Temperature:   &w.Temperature,
+		Precipitation: &w.Precipitation,
+		WindSpeed:     &w.WindSpeed,
+	}
+
+	if !auth.IsAuthenticated(c) {
+		out.Temperature = nil
+		out.Precipitation = nil
+		out.WindSpeed = nil
+	}
 
 	return out
 }

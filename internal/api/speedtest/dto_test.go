@@ -22,9 +22,7 @@ func TestConvertWeather(t *testing.T) {
 	id := uuid.MustOrdered()
 	data := &weather.Weather{
 		ResultID: id,
-		WeatherData: weather.WeatherData{
-			Code: 61, Temperature: 3.5, Precipitation: 1.2, WindSpeed: 4.5,
-		},
+		Code:     61, Temperature: 3.5, Precipitation: 1.2, WindSpeed: 4.5,
 	}
 	for _, tt := range []struct {
 		name    string
@@ -43,7 +41,63 @@ func TestConvertWeather(t *testing.T) {
 				assert.NotContains(t, body, "weather")
 				return
 			}
-			assert.JSONEq(t, `{"result_id":"`+id.String()+`","code":{"name":"Slight rain","emoji":"🌧️"},"temperature":3.5,"precipitation":1.2,"wind_speed":4.5}`, string(body["weather"]))
+			assert.JSONEq(
+				t,
+				`{"code":{"name":"Slight rain","emoji":"🌧️"},"temperature":3.5,"precipitation":1.2,"wind_speed":4.5}`,
+				string(body["weather"]),
+			)
+		})
+	}
+}
+
+func TestConvertWeatherForUnauthenticatedUsers(t *testing.T) {
+	result := results.Result{Weather: &weather.Weather{
+		Code: 61, Temperature: 3.5, Precipitation: 1.2, WindSpeed: 4.5,
+	}}
+
+	for _, tt := range []struct {
+		name          string
+		authEnabled   bool
+		authorization string
+		wantWeather   string
+	}{
+		{
+			name:        "anonymous users receive only the weather code",
+			authEnabled: true,
+			wantWeather: `{"code":{"name":"Slight rain","emoji":"🌧️"}}`,
+		},
+		{
+			name:          "authenticated users receive all weather data",
+			authEnabled:   true,
+			authorization: "Bearer valid-token",
+			wantWeather:   `{"code":{"name":"Slight rain","emoji":"🌧️"},"temperature":3.5,"precipitation":1.2,"wind_speed":4.5}`,
+		},
+		{
+			name:        "all weather data is returned when authentication is disabled",
+			wantWeather: `{"code":{"name":"Slight rain","emoji":"🌧️"},"temperature":3.5,"precipitation":1.2,"wind_speed":4.5}`,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e := echo.New()
+			e.Use(authapi.Middleware(authapi.MiddlewareOpts{
+				Enabled: tt.authEnabled, TokenRepo: dtoTokenRepo{},
+			})...)
+			e.GET("/v1/speedtest/latest", func(c *echo.Context) error {
+				return c.JSON(http.StatusOK, convert(c, result))
+			})
+
+			req := httptest.NewRequest(http.MethodGet, "/v1/speedtest/latest", nil)
+			if tt.authorization != "" {
+				req.Header.Set(echo.HeaderAuthorization, tt.authorization)
+			}
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			require.Equal(t, http.StatusOK, rec.Code)
+			var body map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.Contains(t, body, "weather")
+			assert.JSONEq(t, tt.wantWeather, string(body["weather"]))
 		})
 	}
 }
