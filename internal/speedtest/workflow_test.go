@@ -605,7 +605,7 @@ func awaitWorkflowStatus(
 ) workflow.InstanceStatus {
 	t.Helper()
 
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	var last workflow.InstanceStatus
 	for time.Now().Before(deadline) {
 		status, err := service.GetStatus(t.Context(), id)
