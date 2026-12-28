@@ -82,6 +82,7 @@
 
       <ResultsWorkflowStatus
         v-if="result.status"
+        :result="result"
         :status="result.status"
       />
     </template>

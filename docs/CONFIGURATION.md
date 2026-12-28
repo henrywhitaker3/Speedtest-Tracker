@@ -32,6 +32,8 @@ Speedtest Tracker reads configuration from environment variables. When running t
 | `TEST_SERVER` | unset | Optional comma-separated Ookla server IDs. One is selected at random for each speedtest. When unset, a nearby server is selected at random from Ookla's server list. |
 | `RETENTION_DAYS` | `0` (disabled) | Retention duration for results. Expired results are permanently deleted hourly. Use a Go-style duration such as `90d`; `0` disables cleanup. |
 
+If a speedtest run fails, it is retried up to two times, for a maximum of three attempts using the selected server. Permanent errors are not retried. If all attempts fail, the final error is saved with the result and included in post-run notifications.
+
 ## Speedtest providers
 
 Both providers use Ookla servers and support scheduled and on-demand tests. Set `PROVIDER` in the application's environment and restart the application to change providers. For example:

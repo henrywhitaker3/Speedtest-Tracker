@@ -2,6 +2,7 @@ package speedtest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -46,10 +47,14 @@ type WorkflowOpts struct {
 	Weather  weather.Provider
 }
 
+const (
+	maxRunAttempts = 3
+)
+
 func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 	return workflow.New(
 		"speedtest",
-		workflow.WithVersion(9),
+		workflow.WithVersion(10),
 		workflow.WithUnknownVersionPolicy(workflow.FailUnknownVersion),
 		workflow.WithMeter(otel.Meter("speedtest")),
 		workflow.WithSteps(
@@ -71,6 +76,8 @@ func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 				"run test",
 				workflow.WithRun(workflowRun(opts.Repo, opts.Runner)),
 				workflow.WithInputFrom("pick server"),
+				workflow.WithMaxAttempts(maxRunAttempts),
+				workflow.WithRetryBackoff(time.Second*10, time.Second*30),
 			),
 			workflow.Step(
 				"store result",
@@ -153,8 +160,15 @@ func workflowRun(repo workflowRepo, runner testRunner) workflow.RunFunc {
 			slog.WarnContext(ctx, "speedest already complete")
 			return result, nil
 		}
+		ctx = log.WithLogAttr(ctx, "attempt", task.Attempt())
 
 		err := runner.Run(ctx, server, &result)
+		if err != nil && task.Attempt() < maxRunAttempts &&
+			!errors.Is(err, actor.ErrJobPermanentFailure) {
+			slog.WarnContext(ctx, "speedtest failed", "error", err)
+			return nil, err
+		}
+
 		result.Complete = true
 		if err != nil {
 			slog.WarnContext(ctx, "speedtest failed", "error", err)
