@@ -45,6 +45,10 @@ type WorkflowOpts struct {
 	Runner   testRunner
 	Notifier notifier
 	Weather  weather.Provider
+	// Defaults to 10 seconds
+	InitialRetryBackoff time.Duration
+	// Defaults to 30 seconds
+	MaxRetryBackoff time.Duration
 }
 
 const (
@@ -52,9 +56,18 @@ const (
 )
 
 func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
+	initRetryBackoff := time.Second * 10
+	if opts.InitialRetryBackoff != 0 {
+		initRetryBackoff = opts.InitialRetryBackoff
+	}
+	maxRetryBackoff := time.Second * 30
+	if opts.MaxRetryBackoff != 0 {
+		maxRetryBackoff = opts.MaxRetryBackoff
+	}
+
 	return workflow.New(
 		"speedtest",
-		workflow.WithVersion(10),
+		workflow.WithVersion(11),
 		workflow.WithUnknownVersionPolicy(workflow.FailUnknownVersion),
 		workflow.WithMeter(otel.Meter("speedtest")),
 		workflow.WithSteps(
@@ -67,6 +80,7 @@ func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 				workflow.WithRun(preRunNotify(opts.Notifier)),
 				workflow.WithSkipIf("notify", false),
 				workflow.WithOptional(),
+				workflow.WithRetryBackoff(time.Millisecond*250, time.Second),
 			),
 			workflow.Step(
 				"pick server",
@@ -77,7 +91,7 @@ func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 				workflow.WithRun(workflowRun(opts.Repo, opts.Runner)),
 				workflow.WithInputFrom("pick server"),
 				workflow.WithMaxAttempts(maxRunAttempts),
-				workflow.WithRetryBackoff(time.Second*10, time.Second*30),
+				workflow.WithRetryBackoff(initRetryBackoff, maxRetryBackoff),
 			),
 			workflow.Step(
 				"store result",
@@ -88,6 +102,7 @@ func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 				workflow.WithRun(postRunNotify(opts.Notifier)),
 				workflow.WithOptional(),
 				workflow.WithSkipIf("notify", false),
+				workflow.WithRetryBackoff(time.Millisecond*250, time.Second),
 			),
 			workflow.Step(
 				"should store weather data",
