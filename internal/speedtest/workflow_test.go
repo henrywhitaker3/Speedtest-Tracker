@@ -75,6 +75,8 @@ func TestSpeedtestWorkflowWeather(t *testing.T) {
 			wf, err := buildWorkflow(WorkflowOpts{
 				Repo: repo, Runner: &workflowRunnerStub{pickedServerID: 42},
 				Notifier: &workflowNotifierStub{}, Weather: configured,
+				InitialRetryBackoff: time.Millisecond,
+				MaxRetryBackoff:     time.Millisecond,
 			})
 			require.NoError(t, err)
 			host := startWorkflowHost(t, wf)
@@ -114,9 +116,14 @@ func TestSpeedtestWorkflowPersistsServerIDOnFailure(t *testing.T) {
 	require.NoError(t, err)
 
 	wf, err := buildWorkflow(WorkflowOpts{
-		Repo:     repo,
-		Runner:   &workflowRunnerStub{pickedServerID: 42, runErr: errors.New("speedtest failed")},
-		Notifier: &workflowNotifierStub{},
+		Repo: repo,
+		Runner: &workflowRunnerStub{
+			pickedServerID: 42,
+			runErr:         errors.New("speedtest failed"),
+		},
+		Notifier:            &workflowNotifierStub{},
+		InitialRetryBackoff: time.Millisecond,
+		MaxRetryBackoff:     time.Millisecond,
 	})
 	require.NoError(t, err)
 	host := startWorkflowHost(t, wf)
@@ -404,9 +411,11 @@ func TestSpeedtestWorkflow(t *testing.T) {
 			}
 
 			wf, err := buildWorkflow(WorkflowOpts{
-				Repo:     repo,
-				Runner:   runner,
-				Notifier: notifier,
+				Repo:                repo,
+				Runner:              runner,
+				Notifier:            notifier,
+				InitialRetryBackoff: time.Millisecond,
+				MaxRetryBackoff:     time.Millisecond,
 			})
 			require.NoError(t, err)
 			host := startWorkflowHost(t, wf)
