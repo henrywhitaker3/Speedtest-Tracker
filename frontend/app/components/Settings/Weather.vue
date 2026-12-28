@@ -85,13 +85,13 @@
 </template>
 
 <script setup lang="ts">
-import type { WeatherWeather } from '~/client'
+import type { SpeedtestWeather } from '~/client'
 
 const api = useApi()
 const open = ref(false)
 const isLoading = ref(false)
 const error = ref<string>()
-const weather = ref<WeatherWeather>()
+const weather = ref<SpeedtestWeather>()
 const config = useConfigStore()
 
 const loadWeather = async () => {
@@ -99,7 +99,7 @@ const loadWeather = async () => {
   error.value = undefined
 
   try {
-    const response = await api.get<{ 200: WeatherWeather }>({ url: '/v1/config/weather' })
+    const response = await api.get<{ 200: SpeedtestWeather }>({ url: '/v1/config/weather' })
     if (response.error || !response.data) {
       error.value = 'Unable to load current weather.'
       return

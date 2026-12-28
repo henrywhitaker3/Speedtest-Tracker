@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="weather"
-    class="mt-2 border-t border-default pt-2 text-sm"
+    class="border-default mt-2 border-t pt-2 text-sm"
   >
     <p v-if="weather.code">
       {{ weather.code.emoji }} {{ weather.code.name }}
@@ -19,9 +19,9 @@
 </template>
 
 <script setup lang="ts">
-import type { ResultsStat } from '~/client'
+import type { SpeedtestStat } from '~/client'
 
-const props = defineProps<{ data: ResultsStat[], time: unknown }>()
+const props = defineProps<{ data: SpeedtestStat[], time: unknown }>()
 
 const weather = computed(() => {
   const time = props.time instanceof Date ? props.time.getTime() : new Date(String(props.time)).getTime()

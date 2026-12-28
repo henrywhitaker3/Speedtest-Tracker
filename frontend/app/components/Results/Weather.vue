@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import type { WeatherWeather } from '~/client'
+import type { SpeedtestWeather } from '~/client'
 
-defineProps<{ weather: WeatherWeather }>()
+defineProps<{ weather: SpeedtestWeather }>()
 </script>
