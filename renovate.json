@@ -1,6 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "postUpdateOptions": ["gomodTidy"],
+  "packageRules": [
+    {
+      "description": "Skip TypeScript 7.0 releases",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7.0.0 || >=7.1.0"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
