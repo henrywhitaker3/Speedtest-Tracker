@@ -43,6 +43,43 @@ func TestPickServerSelectsConfiguredServer(t *testing.T) {
 	require.NotEqual(t, 1, len(picked))
 }
 
+func TestPickServerExclusions(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		configured []int
+		blocked    []int
+		nearby     []Server
+		want       int
+		wantErr    bool
+	}{
+		{name: "no exclusions", nearby: []Server{{ID: 7}}, want: 7},
+		{name: "exclude nearby", blocked: []int{7, 8}, nearby: []Server{{ID: 7}, {ID: 8}, {ID: 9}}, want: 9},
+		{name: "all nearby blocked", blocked: []int{7}, nearby: []Server{{ID: 7}}, wantErr: true},
+		{name: "exclude explicit", configured: []int{7, 8}, blocked: []int{7}, want: 8},
+		{name: "no discovery fallback", configured: []int{7}, blocked: []int{7}, wantErr: true},
+		{name: "zero alone", configured: []int{0}, want: 0},
+		{name: "no CLI fallback", configured: []int{0}, blocked: []int{7}, wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &callerStub{serverLists: []ServerEnvelope{{Timestamp: time.Now(), Servers: tt.nearby}}}
+			host := serverListerHost(t, stub)
+			runner := New(t.Context(), tt.configured, tt.blocked, stub, host.Service())
+			for range 2 {
+				id, err := runner.PickServer(t.Context())
+				if tt.wantErr {
+					require.ErrorContains(t, err, "no eligible servers")
+				} else {
+					require.NoError(t, err)
+					require.Equal(t, tt.want, id)
+				}
+			}
+			if len(tt.configured) > 0 {
+				require.Zero(t, stub.listServersCalls)
+			}
+		})
+	}
+}
+
 func TestListServersCachesFreshServerList(t *testing.T) {
 	servers := []Server{{ID: 1, Name: "nearest"}}
 	caller := &callerStub{

@@ -212,8 +212,9 @@ type Config struct {
 	Database Database `env:",prefix=DB_"`
 	Runtime  Runtime  `env:",prefix=RUNTIME_"`
 
-	Schedule string `env:"TEST_SCHEDULE, default=5 */2 * * *"`
-	Server   []int  `env:"TEST_SERVER"`
+	Schedule       string `env:"TEST_SCHEDULE, default=5 */2 * * *"`
+	Server         []int  `env:"TEST_SERVER"`
+	BlockedServers []int  `env:"BLOCKED_TEST_SERVERS"`
 	// If 0, then retention is turned off
 	RetentionDays duration.StringDuration `env:"RETENTION_DAYS"`
 

@@ -241,6 +241,18 @@ func TestItParsesServerIDs(t *testing.T) {
 	}
 }
 
+func TestBlockedServers(t *testing.T) {
+	t.Setenv("ACCEPT_EULA", "true")
+	t.Setenv("BLOCKED_TEST_SERVERS", "7,8")
+	conf, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, []int{7, 8}, conf.BlockedServers)
+
+	t.Setenv("BLOCKED_TEST_SERVERS", "invalid")
+	_, err = Load()
+	require.Error(t, err)
+}
+
 func TestProviderJSONSchema(t *testing.T) {
 	reflector := jsonschema.Reflector{}
 	schema, err := reflector.Reflect(Provider(""))

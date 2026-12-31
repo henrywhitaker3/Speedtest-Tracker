@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"slices"
 	"time"
 
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
@@ -71,9 +72,10 @@ type Provider interface {
 }
 
 type Runner struct {
-	caller caller
-	client francis.Invoker
-	server []int
+	caller  caller
+	client  francis.Invoker
+	server  []int
+	blocked map[int]bool
 }
 
 type caller interface {
@@ -82,14 +84,19 @@ type caller interface {
 
 func New(
 	ctx context.Context,
-	serverID []int,
+	serverID, blockedIDs []int,
 	c caller,
 	client francis.Invoker,
 ) *Runner {
+	blocked := make(map[int]bool, len(blockedIDs))
+	for _, id := range blockedIDs {
+		blocked[id] = true
+	}
 	return &Runner{
-		server: serverID,
-		client: client,
-		caller: c,
+		blocked: blocked,
+		server:  serverID,
+		client:  client,
+		caller:  c,
 	}
 }
 
@@ -108,9 +115,18 @@ type Server struct {
 	Country  string `json:"country"`
 }
 
+func (o *Runner) isBlocked(id int) bool {
+	// Zero delegates selection to the CLI, which cannot enforce exclusions.
+	return len(o.blocked) > 0 && (id <= 0 || o.blocked[id])
+}
+
 func (o *Runner) PickServer(ctx context.Context) (int, error) {
 	if len(o.server) > 0 {
-		return randomSliceValue(o.server)
+		ids := o.server
+		if len(o.blocked) > 0 {
+			ids = slices.DeleteFunc(slices.Clone(ids), o.isBlocked)
+		}
+		return randomSliceValue(ids)
 	}
 
 	servers, err := o.ListServers(ctx)
@@ -121,7 +137,13 @@ func (o *Runner) PickServer(ctx context.Context) (int, error) {
 	if len(servers) == 0 {
 		return 0, fmt.Errorf("no servers listed")
 	}
-	pick, _ := randomSliceValue(servers)
+	if len(o.blocked) > 0 {
+		servers = slices.DeleteFunc(servers, func(s Server) bool { return o.isBlocked(s.ID) })
+	}
+	pick, err := randomSliceValue(servers)
+	if err != nil {
+		return 0, err
+	}
 	slog.DebugContext(ctx, "picked server from list", "server", pick)
 
 	return pick.ID, nil
@@ -142,7 +164,7 @@ func (o *Runner) ListServers(ctx context.Context) ([]Server, error) {
 func randomSliceValue[T any](s []T) (T, error) {
 	if len(s) == 0 {
 		var empty T
-		return empty, fmt.Errorf("no items in slice")
+		return empty, fmt.Errorf("no eligible servers after applying BLOCKED_TEST_SERVERS")
 	}
 
 	return s[rand.Intn(len(s))], nil

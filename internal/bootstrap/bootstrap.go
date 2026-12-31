@@ -75,7 +75,7 @@ func Bootstrap(
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("init provider: %w", err)
 	}
-	tester := speedtest.New(ctx, conf.Server, provider, host.Service())
+	tester := speedtest.New(ctx, conf.Server, conf.BlockedServers, provider, host.Service())
 
 	resultsRepo := results.NewRepo(db)
 
