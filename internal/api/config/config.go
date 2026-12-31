@@ -73,6 +73,7 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 
 		if !auth.IsAuthenticated(c) {
 			resp.ServerID = nil
+			resp.BlockedServerID = nil
 			resp.Weather.Latitude = nil
 			resp.Weather.Longitude = nil
 		}
