@@ -220,7 +220,7 @@ type Config struct {
 	Runtime  Runtime  `env:",prefix=RUNTIME_"`
 
 	Schedule       string          `env:"TEST_SCHEDULE, default=5 */2 * * *"`
-	Server         []int           `env:"TEST_SERVER"`
+	Server         []int           `env:"TEST_SERVERS,default=$TEST_SERVER"`
 	BlockedServers ServerBlocklist `env:"BLOCKED_TEST_SERVERS"`
 	// If 0, then retention is turned off
 	RetentionDays duration.StringDuration `env:"RETENTION_DAYS"`
