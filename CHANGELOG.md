@@ -1,3 +1,20 @@
+## [2.14.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.13.0..v2.14.0) - 2026-12-31
+
+### 🚀 Features
+
+- *(speedtest)* Exclude blocked servers - ([db5f0da](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/db5f0da14a799e013bc45dd00a0e9d8d5f2ac49a))
+
+### 🐛 Bug Fixes
+
+- *(config)* Use plural for TEST_SERVERS to be consistent with BLOCKED_TEST_SERVERS - ([d7a93fe](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/d7a93fec1d595ddee8fcac70c64ebf30d7abdce3))
+- *(config)* Redact blocked server when unauthenticated - ([d20e26f](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/d20e26f4680e3933227dd2da170c62880d19e5fa))
+- *(speedtest)* Recheck saved servers on resume - ([999064a](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/999064a32f5d04b13eb8c6b50b12e3f746118199))
+- *(speedtest)* Validate the blocklist at startup - ([491b463](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/491b46323bf7264fa2b5de728c0a87d0add69406))
+- *(ui)* Add section to settings page to displays blocked server ids - ([aa6a411](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/aa6a411167a02029c483fe46f61a489ee7f2add3))
+
+### ⚙️ Miscellaneous Tasks
+
+- Skip typescript v7.0.0 - ([8d1614e](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/8d1614edf8c7156352b4bf51e599d1b914be4e44))
 ## [2.13.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.12.1..v2.13.0) - 2026-12-28
 
 ### 🚀 Features
