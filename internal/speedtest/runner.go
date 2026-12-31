@@ -174,6 +174,11 @@ func (o *Runner) Run(ctx context.Context, server int, result *results.Result) er
 	ctx, span := tracing.NewSpan(ctx, "Run speedtest")
 	defer span.End()
 
+	// A resumed workflow can replay a server picked before the blocklist changed.
+	if o.isBlocked(server) {
+		return fmt.Errorf("%w: server %d excluded by BLOCKED_TEST_SERVERS", actor.ErrJobPermanentFailure, server)
+	}
+
 	start := time.Now()
 
 	output, err := o.caller.RunTest(ctx, server)

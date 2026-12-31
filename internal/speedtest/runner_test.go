@@ -144,6 +144,21 @@ func TestListServersDoesNotCacheFailedRefreshes(t *testing.T) {
 	assert.Equal(t, 2, caller.listServersCalls)
 }
 
+func TestRunRejectsNewlyBlockedServer(t *testing.T) {
+	for _, id := range []int{7, 0} {
+		stub := &callerStub{speedtestOutput: speedtestOutput(id)}
+		original := New(t.Context(), []int{id}, nil, stub, nil)
+		saved, err := original.PickServer(t.Context())
+		require.NoError(t, err)
+
+		resumed := New(t.Context(), nil, []int{7}, stub, nil)
+		err = resumed.Run(t.Context(), saved, &results.Result{})
+		assert.Zero(t, stub.runTestCalls, "provider called for saved server %d", saved)
+		require.ErrorIs(t, err, actor.ErrJobPermanentFailure)
+		require.ErrorContains(t, err, "BLOCKED_TEST_SERVERS")
+	}
+}
+
 func TestRunUpdatesResult(t *testing.T) {
 	output := speedtestOutput(10)
 	ookla := &Runner{caller: &callerStub{speedtestOutput: output}}
@@ -276,6 +291,7 @@ type callerStub struct {
 	serverLists       []ServerEnvelope
 	listServersErrors []error
 	listServersCalls  int
+	runTestCalls      int
 	speedtestOutput   results.SpeedtestOutput
 }
 
@@ -308,5 +324,6 @@ func serverListerHost(t *testing.T, lister lister) *local.Host {
 }
 
 func (c *callerStub) RunTest(context.Context, int) (results.SpeedtestOutput, error) {
+	c.runTestCalls++
 	return c.speedtestOutput, nil
 }

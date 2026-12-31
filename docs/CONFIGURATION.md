@@ -33,7 +33,7 @@ Speedtest Tracker reads configuration from environment variables. When running t
 | `BLOCKED_TEST_SERVERS` | unset | Comma-separated Ookla server IDs to exclude from scheduled and on-demand tests with either provider. |
 | `RETENTION_DAYS` | `0` (disabled) | Retention duration for results. Expired results are permanently deleted hourly. Use a Go-style duration such as `90d`; `0` disables cleanup. |
 
-Set `BLOCKED_TEST_SERVERS=123,456` to choose randomly from nearby servers except 123 and 456. With `TEST_SERVER=123,789` as well, only 789 is eligible. If no positive server ID remains, the test fails without falling back to automatic selection. Discovery may still probe excluded servers.
+Set `BLOCKED_TEST_SERVERS=123,456` to choose randomly from nearby servers except 123 and 456. With `TEST_SERVER=123,789` as well, only 789 is eligible. If no positive server ID remains, the test fails without falling back to automatic selection. Discovery may still probe excluded servers. If a test resumes after a restart and its selected server is now blocked, the test fails without contacting that server or retrying.
 
 If a speedtest run fails, it is retried up to two times, for a maximum of three attempts using the selected server. Permanent errors are not retried. If all attempts fail, the final error is saved with the result and included in post-run notifications.
 
