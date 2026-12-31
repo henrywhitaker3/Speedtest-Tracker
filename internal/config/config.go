@@ -201,6 +201,13 @@ type Native struct {
 	MaxConnections int      `env:"MAX_CONNECTIONS"`
 }
 
+type ServerBlocklist []int
+
+func (b ServerBlocklist) Blocks(id int) bool {
+	// Zero delegates selection to the CLI, which cannot enforce exclusions.
+	return len(b) > 0 && (id <= 0 || slices.Contains(b, id))
+}
+
 type Config struct {
 	App App `env:",prefix=APP_"`
 
@@ -212,8 +219,9 @@ type Config struct {
 	Database Database `env:",prefix=DB_"`
 	Runtime  Runtime  `env:",prefix=RUNTIME_"`
 
-	Schedule string `env:"TEST_SCHEDULE, default=5 */2 * * *"`
-	Server   []int  `env:"TEST_SERVER"`
+	Schedule       string          `env:"TEST_SCHEDULE, default=5 */2 * * *"`
+	Server         []int           `env:"TEST_SERVERS,default=$TEST_SERVER"`
+	BlockedServers ServerBlocklist `env:"BLOCKED_TEST_SERVERS"`
 	// If 0, then retention is turned off
 	RetentionDays duration.StringDuration `env:"RETENTION_DAYS"`
 
@@ -249,6 +257,11 @@ func Load() (*Config, error) {
 	}
 	if !gronx.IsValid(conf.Schedule) {
 		return nil, fmt.Errorf("invalid cron schedule %s", conf.Schedule)
+	}
+	if len(conf.Server) > 0 && !slices.ContainsFunc(conf.Server, func(id int) bool {
+		return !conf.BlockedServers.Blocks(id)
+	}) {
+		return nil, fmt.Errorf("the blocklist excludes all configured servers")
 	}
 	if err := conf.Auth.vaildate(); err != nil {
 		return nil, err

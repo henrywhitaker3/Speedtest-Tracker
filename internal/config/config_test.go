@@ -241,6 +241,73 @@ func TestItParsesServerIDs(t *testing.T) {
 	}
 }
 
+func TestItFallsbackToSinglularTestServerVariable(t *testing.T) {
+	tcs := []struct {
+		name     string
+		env      map[string]string
+		expected []int
+	}{
+		{
+			name:     "parses plural env var",
+			env:      map[string]string{"TEST_SERVERS": "123"},
+			expected: []int{123},
+		},
+		{
+			name: "uses plural when both are set",
+			env: map[string]string{
+				"TEST_SERVERS": "123",
+				"TEST_SERVER":  "789",
+			},
+			expected: []int{123},
+		},
+		{
+			name:     "falls back to singular when plural not set",
+			env:      map[string]string{"TEST_SERVER": "123"},
+			expected: []int{123},
+		},
+	}
+
+	for _, c := range tcs {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("ACCEPT_EULA", "true")
+			for key, val := range c.env {
+				t.Setenv(key, val)
+			}
+			conf, err := Load()
+			require.Nil(t, err)
+			require.Equal(t, c.expected, conf.Server)
+		})
+	}
+}
+
+func TestBlockedServers(t *testing.T) {
+	t.Setenv("ACCEPT_EULA", "true")
+	t.Setenv("BLOCKED_TEST_SERVERS", "7,8")
+	conf, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, ServerBlocklist{7, 8}, conf.BlockedServers)
+
+	t.Setenv("BLOCKED_TEST_SERVERS", "invalid")
+	_, err = Load()
+	require.Error(t, err)
+}
+
+func TestBlockedConfiguredServers(t *testing.T) {
+	t.Setenv("ACCEPT_EULA", "true")
+	t.Setenv("BLOCKED_TEST_SERVERS", "7,8")
+
+	t.Setenv("TEST_SERVER", "7,9")
+	conf, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, []int{7, 9}, conf.Server)
+
+	for _, servers := range []string{"7,8", "7,7", "0,8"} {
+		t.Setenv("TEST_SERVER", servers)
+		_, err := Load()
+		require.ErrorContains(t, err, "blocklist", "servers %s", servers)
+	}
+}
+
 func TestProviderJSONSchema(t *testing.T) {
 	reflector := jsonschema.Reflector{}
 	schema, err := reflector.Reflect(Provider(""))

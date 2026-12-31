@@ -39,12 +39,13 @@ type NativeResponse struct {
 }
 
 type ConfigResponse struct {
-	Auth     AuthResponse    `json:"auth"`
-	Provider config.Provider `json:"provider"`
-	Native   *NativeResponse `json:"native,omitempty"`
-	Schedule string          `json:"schedule"`
-	ServerID []int           `json:"server_id"`
-	Weather  WeatherResponse `json:"weather"`
+	Auth            AuthResponse    `json:"auth"`
+	Provider        config.Provider `json:"provider"`
+	Native          *NativeResponse `json:"native,omitempty"`
+	Schedule        string          `json:"schedule"`
+	ServerID        []int           `json:"server_id"`
+	BlockedServerID []int           `json:"blocked_server_id"`
+	Weather         WeatherResponse `json:"weather"`
 }
 
 func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
@@ -54,9 +55,10 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 				Enabled:    h.conf.Auth.Enabled,
 				AdminGroup: h.conf.Auth.AdminGroup,
 			},
-			Provider: h.conf.Provider,
-			Schedule: h.conf.Schedule,
-			ServerID: h.conf.Server,
+			Provider:        h.conf.Provider,
+			Schedule:        h.conf.Schedule,
+			ServerID:        h.conf.Server,
+			BlockedServerID: h.conf.BlockedServers,
 			Weather: WeatherResponse{
 				Enabled:   h.conf.Weather.Enabled,
 				Provider:  h.conf.Weather.Provider,
@@ -71,6 +73,7 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 
 		if !auth.IsAuthenticated(c) {
 			resp.ServerID = nil
+			resp.BlockedServerID = nil
 			resp.Weather.Latitude = nil
 			resp.Weather.Longitude = nil
 		}

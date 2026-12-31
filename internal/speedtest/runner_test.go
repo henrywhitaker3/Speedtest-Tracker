@@ -43,6 +43,50 @@ func TestPickServerSelectsConfiguredServer(t *testing.T) {
 	require.NotEqual(t, 1, len(picked))
 }
 
+func TestNewFiltersConfiguredServers(t *testing.T) {
+	servers := []int{7, 8, 9}
+	runner := New(t.Context(), servers, []int{7}, nil, nil)
+	require.Equal(t, []int{8, 9}, runner.server)
+	require.Equal(t, []int{7, 8, 9}, servers)
+}
+
+func TestPickServerExclusions(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		configured []int
+		blocked    []int
+		nearby     []Server
+		want       int
+		wantErr    bool
+	}{
+		{name: "no exclusions", nearby: []Server{{ID: 7}}, want: 7},
+		{name: "exclude nearby", blocked: []int{7, 8}, nearby: []Server{{ID: 7}, {ID: 8}, {ID: 9}}, want: 9},
+		{name: "all nearby blocked", blocked: []int{7}, nearby: []Server{{ID: 7}}, wantErr: true},
+		{name: "exclude explicit", configured: []int{7, 8}, blocked: []int{7}, want: 8},
+		{name: "no discovery fallback", configured: []int{7}, blocked: []int{7}, wantErr: true},
+		{name: "zero alone", configured: []int{0}, want: 0},
+		{name: "no CLI fallback", configured: []int{0}, blocked: []int{7}, wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &callerStub{serverLists: []ServerEnvelope{{Timestamp: time.Now(), Servers: tt.nearby}}}
+			host := serverListerHost(t, stub)
+			runner := New(t.Context(), tt.configured, tt.blocked, stub, host.Service())
+			for range 2 {
+				id, err := runner.PickServer(t.Context())
+				if tt.wantErr {
+					require.ErrorContains(t, err, "no eligible servers after applying the blocklist")
+				} else {
+					require.NoError(t, err)
+					require.Equal(t, tt.want, id)
+				}
+			}
+			if len(tt.configured) > 0 {
+				require.Zero(t, stub.listServersCalls)
+			}
+		})
+	}
+}
+
 func TestListServersCachesFreshServerList(t *testing.T) {
 	servers := []Server{{ID: 1, Name: "nearest"}}
 	caller := &callerStub{
@@ -105,6 +149,21 @@ func TestListServersDoesNotCacheFailedRefreshes(t *testing.T) {
 
 	assert.Equal(t, servers, got)
 	assert.Equal(t, 2, caller.listServersCalls)
+}
+
+func TestRunRejectsNewlyBlockedServer(t *testing.T) {
+	for _, id := range []int{7, 0} {
+		stub := &callerStub{speedtestOutput: speedtestOutput(id)}
+		original := New(t.Context(), []int{id}, nil, stub, nil)
+		saved, err := original.PickServer(t.Context())
+		require.NoError(t, err)
+
+		resumed := New(t.Context(), nil, []int{7}, stub, nil)
+		err = resumed.Run(t.Context(), saved, &results.Result{})
+		assert.Zero(t, stub.runTestCalls, "provider called for saved server %d", saved)
+		require.ErrorIs(t, err, actor.ErrJobPermanentFailure)
+		require.ErrorContains(t, err, "blocklist")
+	}
 }
 
 func TestRunUpdatesResult(t *testing.T) {
@@ -239,6 +298,7 @@ type callerStub struct {
 	serverLists       []ServerEnvelope
 	listServersErrors []error
 	listServersCalls  int
+	runTestCalls      int
 	speedtestOutput   results.SpeedtestOutput
 }
 
@@ -271,5 +331,6 @@ func serverListerHost(t *testing.T, lister lister) *local.Host {
 }
 
 func (c *callerStub) RunTest(context.Context, int) (results.SpeedtestOutput, error) {
+	c.runTestCalls++
 	return c.speedtestOutput, nil
 }
