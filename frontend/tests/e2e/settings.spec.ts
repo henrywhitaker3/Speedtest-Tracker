@@ -46,6 +46,18 @@ test('shows native settings only for the native provider', async ({ page }) => {
   await expect(page.getByText('Max connections', { exact: true })).toHaveCount(0)
 })
 
+test('shows blocked server IDs and an empty placeholder', async ({ page }) => {
+  await mockApi(page, { config: { body: { blocked_server_id: [456, 789] } } })
+  await page.goto('/settings')
+
+  const setting = page.locator('div').filter({ has: page.getByText('Blocked Server ID', { exact: true }) }).filter({ has: page.locator('dd') }).last()
+  await expect(setting.locator('dd')).toHaveText('456, 789')
+
+  await mockApi(page, { config: { body: { blocked_server_id: [] } } })
+  await page.reload()
+  await expect(setting.locator('dd')).toHaveText('-')
+})
+
 test('restores results from a JSON backup', async ({ page }) => {
   await mockApi(page, {
     restore: { body: { restored: 1, skipped: 2 } }

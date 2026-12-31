@@ -91,6 +91,7 @@ export type ConfigAuthResponse = {
 
 export type ConfigConfigResponse = {
     auth?: ConfigAuthResponse;
+    blocked_server_id?: Array<number> | null;
     native?: ConfigNativeResponse;
     provider?: ConfigProvider;
     schedule?: string;

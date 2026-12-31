@@ -31,6 +31,14 @@
           {{ serverIds }}
         </dd>
       </div>
+      <div>
+        <dt class="text-muted text-sm">
+          Blocked Server ID
+        </dt>
+        <dd class="mt-1 font-medium">
+          {{ blockedServerIds }}
+        </dd>
+      </div>
       <template v-if="configStore.config?.provider === 'ookla-native'">
         <div>
           <dt class="text-muted text-sm">
@@ -147,5 +155,10 @@ const configStore = useConfigStore()
 const serverIds = computed(() => {
   const serverIds = configStore.config?.server_id
   return serverIds?.length ? serverIds.join(', ') : '-'
+})
+
+const blockedServerIds = computed(() => {
+  const ids = configStore.config?.blocked_server_id
+  return ids?.length ? ids.join(', ') : '-'
 })
 </script>
