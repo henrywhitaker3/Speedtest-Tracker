@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/windowframe/v2/francis"
 	"github.com/henrywhitaker3/windowframe/v2/tracing"
@@ -72,10 +73,10 @@ type Provider interface {
 }
 
 type Runner struct {
-	caller  caller
-	client  francis.Invoker
-	server  []int
-	blocked map[int]bool
+	caller    caller
+	client    francis.Invoker
+	server    []int
+	blocklist config.ServerBlocklist
 }
 
 type caller interface {
@@ -84,20 +85,20 @@ type caller interface {
 
 func New(
 	ctx context.Context,
-	serverID, blockedIDs []int,
+	servers []int,
+	blocklist config.ServerBlocklist,
 	c caller,
 	client francis.Invoker,
 ) *Runner {
-	blocked := make(map[int]bool, len(blockedIDs))
-	for _, id := range blockedIDs {
-		blocked[id] = true
+	r := &Runner{
+		blocklist: slices.Clone(blocklist),
+		client:    client,
+		caller:    c,
 	}
-	return &Runner{
-		blocked: blocked,
-		server:  serverID,
-		client:  client,
-		caller:  c,
+	if len(servers) > 0 {
+		r.server = slices.DeleteFunc(slices.Clone(servers), r.blocklist.Blocks)
 	}
+	return r
 }
 
 type ServerEnvelope struct {
@@ -115,18 +116,10 @@ type Server struct {
 	Country  string `json:"country"`
 }
 
-func (o *Runner) isBlocked(id int) bool {
-	// Zero delegates selection to the CLI, which cannot enforce exclusions.
-	return len(o.blocked) > 0 && (id <= 0 || o.blocked[id])
-}
-
 func (o *Runner) PickServer(ctx context.Context) (int, error) {
-	if len(o.server) > 0 {
-		ids := o.server
-		if len(o.blocked) > 0 {
-			ids = slices.DeleteFunc(slices.Clone(ids), o.isBlocked)
-		}
-		return randomSliceValue(ids)
+	// Only an unconfigured list allows discovery. An empty filtered list must fail.
+	if o.server != nil {
+		return randomSliceValue(o.server)
 	}
 
 	servers, err := o.ListServers(ctx)
@@ -137,8 +130,8 @@ func (o *Runner) PickServer(ctx context.Context) (int, error) {
 	if len(servers) == 0 {
 		return 0, fmt.Errorf("no servers listed")
 	}
-	if len(o.blocked) > 0 {
-		servers = slices.DeleteFunc(servers, func(s Server) bool { return o.isBlocked(s.ID) })
+	if len(o.blocklist) > 0 {
+		servers = slices.DeleteFunc(servers, func(s Server) bool { return o.blocklist.Blocks(s.ID) })
 	}
 	pick, err := randomSliceValue(servers)
 	if err != nil {
@@ -164,7 +157,7 @@ func (o *Runner) ListServers(ctx context.Context) ([]Server, error) {
 func randomSliceValue[T any](s []T) (T, error) {
 	if len(s) == 0 {
 		var empty T
-		return empty, fmt.Errorf("no eligible servers after applying BLOCKED_TEST_SERVERS")
+		return empty, fmt.Errorf("no eligible servers after applying the blocklist")
 	}
 
 	return s[rand.Intn(len(s))], nil
@@ -175,8 +168,8 @@ func (o *Runner) Run(ctx context.Context, server int, result *results.Result) er
 	defer span.End()
 
 	// A resumed workflow can replay a server picked before the blocklist changed.
-	if o.isBlocked(server) {
-		return fmt.Errorf("%w: server %d excluded by BLOCKED_TEST_SERVERS", actor.ErrJobPermanentFailure, server)
+	if o.blocklist.Blocks(server) {
+		return fmt.Errorf("%w: server %d excluded by the blocklist", actor.ErrJobPermanentFailure, server)
 	}
 
 	start := time.Now()

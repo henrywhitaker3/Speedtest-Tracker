@@ -43,6 +43,13 @@ func TestPickServerSelectsConfiguredServer(t *testing.T) {
 	require.NotEqual(t, 1, len(picked))
 }
 
+func TestNewFiltersConfiguredServers(t *testing.T) {
+	servers := []int{7, 8, 9}
+	runner := New(t.Context(), servers, []int{7}, nil, nil)
+	require.Equal(t, []int{8, 9}, runner.server)
+	require.Equal(t, []int{7, 8, 9}, servers)
+}
+
 func TestPickServerExclusions(t *testing.T) {
 	for _, tt := range []struct {
 		name       string
@@ -67,7 +74,7 @@ func TestPickServerExclusions(t *testing.T) {
 			for range 2 {
 				id, err := runner.PickServer(t.Context())
 				if tt.wantErr {
-					require.ErrorContains(t, err, "no eligible servers")
+					require.ErrorContains(t, err, "no eligible servers after applying the blocklist")
 				} else {
 					require.NoError(t, err)
 					require.Equal(t, tt.want, id)
@@ -155,7 +162,7 @@ func TestRunRejectsNewlyBlockedServer(t *testing.T) {
 		err = resumed.Run(t.Context(), saved, &results.Result{})
 		assert.Zero(t, stub.runTestCalls, "provider called for saved server %d", saved)
 		require.ErrorIs(t, err, actor.ErrJobPermanentFailure)
-		require.ErrorContains(t, err, "BLOCKED_TEST_SERVERS")
+		require.ErrorContains(t, err, "blocklist")
 	}
 }
 

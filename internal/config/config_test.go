@@ -246,11 +246,27 @@ func TestBlockedServers(t *testing.T) {
 	t.Setenv("BLOCKED_TEST_SERVERS", "7,8")
 	conf, err := Load()
 	require.NoError(t, err)
-	require.Equal(t, []int{7, 8}, conf.BlockedServers)
+	require.Equal(t, ServerBlocklist{7, 8}, conf.BlockedServers)
 
 	t.Setenv("BLOCKED_TEST_SERVERS", "invalid")
 	_, err = Load()
 	require.Error(t, err)
+}
+
+func TestBlockedConfiguredServers(t *testing.T) {
+	t.Setenv("ACCEPT_EULA", "true")
+	t.Setenv("BLOCKED_TEST_SERVERS", "7,8")
+
+	t.Setenv("TEST_SERVER", "7,9")
+	conf, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, []int{7, 9}, conf.Server)
+
+	for _, servers := range []string{"7,8", "7,7", "0,8"} {
+		t.Setenv("TEST_SERVER", servers)
+		_, err := Load()
+		require.ErrorContains(t, err, "blocklist", "servers %s", servers)
+	}
 }
 
 func TestProviderJSONSchema(t *testing.T) {
