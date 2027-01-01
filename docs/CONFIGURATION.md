@@ -161,6 +161,8 @@ Slack notifications use an [Incoming Webhook](https://api.slack.com/messaging/we
 
 Gotify notifications use the [application message endpoint](https://gotify.net/docs/pushmsg). Set the URL to the Gotify server's base URL and provide an application token. Successful post-run messages include ping, download, and upload; failed tests include the error.
 
+Healthcheck notifications send the result as a JSON `POST`: `pre-run` appends `/start` to the URL, a failed `post-run` appends `/fail`, and a successful `post-run` uses the URL as is, so set the URL without a trailing slash. This follows the [Healthchecks.io ping API](https://healthchecks.io/docs/http_api/), so the URL can also point at a self-hosted Healthchecks instance or another service that accepts the same ping URLs, such as [Heartbell](https://heartbell.dev/?ref=speedtest-tracker) (`https://heartbell.dev/p/<uuid>`).
+
 `NOTIFICATIONS_HEALTHCHECKS` remains supported for compatibility. It creates one `healthcheck` notification for both `pre-run` and `post-run` phases.
 
 ## Authentication
