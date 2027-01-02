@@ -39,10 +39,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -ldflags="-X main.version=${VERSION}" -o speedtest-tracker .
 
+RUN mkdir /build/data
+
 FROM gcr.io/distroless/static:nonroot
 
 WORKDIR /
 COPY --from=gob /build/speedtest-tracker /speedtest-tracker
+COPY --from=gob --chown=65532:65532 /build/data /data
 COPY --from=uib /build/ui/.output/public /ui
 USER 65532:65532
 

@@ -31,13 +31,14 @@ Speedtest Tracker runs scheduled speed tests using Ookla servers, stores the res
 
 ## Quick start with Docker Compose
 
-For a simple deployment, use SQLite with a persistent Docker volume. Create an empty directory and add this `compose.yaml` file:
+For a simple deployment, use SQLite with a bind mount. Create an empty directory and add this `compose.yaml` file:
 
 ```yaml
 services:
   app:
     image: ghcr.io/henrywhitaker3/speedtest-tracker:v2
     restart: unless-stopped
+    user: "1000:1000"
     ports:
       - "8080:8080"
     env_file: .env
@@ -47,11 +48,10 @@ services:
       DB_DRIVER: sqlite
       DB_URL: /data/speedtest-tracker.db
     volumes:
-      - speedtest-tracker:/data
-
-volumes:
-  speedtest-tracker:
+      - ./data:/data
 ```
+
+Create the data directory with `mkdir -p data`. The example runs the app as UID and GID `1000`; change `user` to match an account that can write to `./data` and any existing database files. On Linux, `id -u` and `id -g` show your current user's IDs.
 
 Create a `.env` file beside it with a private runtime key:
 
@@ -71,7 +71,7 @@ Then start the application:
 docker compose up -d
 ```
 
-Open <http://localhost:8080>. The SQLite database is stored in the `speedtest-tracker` Docker volume and survives container recreation.
+Open <http://localhost:8080>. The SQLite database is stored in `./data` and survives container recreation. If the database cannot be opened, check that the configured UID and GID can write to the directory and database files.
 
 To stop the stack without removing its data:
 
