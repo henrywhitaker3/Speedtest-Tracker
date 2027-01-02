@@ -1,9 +1,23 @@
 <template>
   <UCard>
     <template #header>
-      <h2 class="text-lg font-semibold">
-        Timeline
-      </h2>
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-lg font-semibold">
+          Timeline
+        </h2>
+        <UDropdownMenu
+          :items="settingsItems"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            aria-label="Timeline settings"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-settings-2"
+            trailing-icon="i-lucide-chevron-down"
+          />
+        </UDropdownMenu>
+      </div>
     </template>
 
     <UTimeline
@@ -15,6 +29,7 @@
 
 <script setup lang="ts">
 import type { TimelineItem } from '@nuxt/ui'
+import { useLocalStorage } from '@vueuse/core'
 import type { SpeedtestResult, SpeedtestWorkflowStatus, SpeedtestWorkflowStep, WorkflowStepStatus } from '~/client'
 
 const props = defineProps<{
@@ -25,7 +40,7 @@ const props = defineProps<{
 const buildTimeline = (): TimelineItem[] => {
   const out: TimelineItem[] = []
   props.status.steps?.forEach((s) => {
-    if (s.name && showStep(s.name)) {
+    if (s.name && showStep(s)) {
       out.push(buildTimelineItem(s))
     }
   })
@@ -60,14 +75,31 @@ const buildTimelineItem = (step: SpeedtestWorkflowStep): TimelineItem => {
   }
 }
 
-const showStep = (name: string): boolean => {
-  switch (name) {
+const showSkippedSteps = useLocalStorage('speedtest-tracker:show-skipped-workflow', false)
+const settingsItems = computed(() => [{
+  label: 'Show skipped steps',
+  type: 'checkbox' as const,
+  checked: showSkippedSteps.value,
+  onUpdateChecked(checked: boolean) {
+    showSkippedSteps.value = checked
+  },
+  onSelect(event: Event) {
+    event.preventDefault()
+  }
+}])
+
+const showStep = (step: SpeedtestWorkflowStep): boolean => {
+  switch (step.name) {
     case 'notify':
     case 'should store weather data':
       return false
-    default:
-      return true
   }
+
+  if (showSkippedSteps.value === false && step.status === 'skipped') {
+    return false
+  }
+
+  return true
 }
 
 const prettyName = (name?: string) => {
@@ -146,7 +178,7 @@ const stepIndicatorClass = (status?: WorkflowStepStatus): string => {
 
 const currentStep = computed(() => {
   const steps = (props.status.steps ?? [])
-    .filter(step => step.name && showStep(step.name))
+    .filter(step => step.name && showStep(step))
 
   if (steps.length && steps.every(step => step.status === 'completed' || step.status === 'skipped' || step.status == 'failed')) {
     return steps.length

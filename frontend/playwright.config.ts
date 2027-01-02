@@ -5,7 +5,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${port}`
 
 export default defineConfig({
   testDir: './tests/e2e',
-  workers: 1,
+  workers: process.env.CI ? 1 : 4,
   globalSetup: process.env.PLAYWRIGHT_BASE_URL ? './tests/e2e/global-setup.ts' : undefined,
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
