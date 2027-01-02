@@ -19,6 +19,7 @@ type NativeOpts struct {
 	PingMode       native.Proto
 	Mode           native.TestMode
 	MaxConnections int
+	AutoFallback   bool
 }
 
 type Native struct {
@@ -36,20 +37,8 @@ type serverClient interface {
 	FetchServerListContext(context.Context) (native.Servers, error)
 }
 
-func nativeClient(opts ...native.Option) *native.Speedtest {
-	client := &native.Speedtest{
-		Manager: native.NewDataManager(),
-	}
-	native.WithDoer(httpclient.NewClient())(client)
-	client.NewUserConfig(&native.UserConfig{UserAgent: native.DefaultUserAgent})
-	for _, opt := range opts {
-		opt(client)
-	}
-	return client
-}
-
 func (n *Native) ListServers(ctx context.Context) (speedtest.ServerEnvelope, error) {
-	return listServers(ctx, nativeClient())
+	return listServers(ctx, native.New(native.WithDoer(httpclient.NewClient())))
 }
 
 func listServers(ctx context.Context, client serverClient) (speedtest.ServerEnvelope, error) {
@@ -75,6 +64,124 @@ func listServers(ctx context.Context, client serverClient) (speedtest.ServerEnve
 		result.Servers = append(result.Servers, parsed)
 	}
 	return result, nil
+}
+
+type testClient interface {
+	GetTotalDownload() int64
+	GetTotalUpload() int64
+}
+
+func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutput, error) {
+	adapter, err := newAdapter(ctx, n.opts, server)
+	if err != nil {
+		return results.SpeedtestOutput{}, err
+	}
+	return n.runTest(ctx, adapter)
+}
+
+func (n *Native) runTest(ctx context.Context, runner *adapter) (results.SpeedtestOutput, error) {
+	parsed, err := parseServer(runner.primaryServer.nativeServer())
+	if err != nil {
+		return results.SpeedtestOutput{}, fmt.Errorf("parse server info: %w", err)
+	}
+
+	ping, pingProto, err := runner.ping(ctx)
+	if err != nil {
+		return results.SpeedtestOutput{}, fmt.Errorf("run ping test: %w", err)
+	}
+	download, dlProto, err := runner.download(ctx)
+	if err != nil {
+		return results.SpeedtestOutput{}, fmt.Errorf("run download test: %w", err)
+	}
+	upload, ulProto, err := runner.upload(ctx)
+	if err != nil {
+		return results.SpeedtestOutput{}, fmt.Errorf("run upload test: %w", err)
+	}
+
+	out := results.SpeedtestOutput{
+		Provider: new("ookla-native"),
+		Metadata: map[string]any{
+			"ping_mode":       pingModeString(pingProto),
+			"download_mode":   modeString(dlProto),
+			"upload_mode":     modeString(ulProto),
+			"max_connections": n.opts.MaxConnections,
+		},
+		Type:      "result",
+		Timestamp: time.Now().UTC(),
+		Ping:      ping,
+		Download:  download,
+		Upload:    upload,
+		Server: &results.Server{
+			ID:       parsed.ID,
+			Host:     parsed.Host,
+			Port:     parsed.Port,
+			Name:     parsed.Name,
+			Location: parsed.Location,
+			Country:  parsed.Country,
+		},
+	}
+	populateInterface(runner.user, &out)
+
+	return out, nil
+}
+
+func elapsed(duration *time.Duration) int {
+	if duration == nil {
+		return 0
+	}
+	return int(duration.Milliseconds())
+}
+
+func millis(duration time.Duration) float64 {
+	return float64(duration) / float64(time.Millisecond)
+}
+
+func modeString(mode native.TestMode) string {
+	switch mode {
+	case native.HTTPTest:
+		return "http"
+	case native.TCPTest:
+		return "tcp"
+	default:
+		return fmt.Sprint(mode)
+	}
+}
+
+func pingModeString(mode native.Proto) string {
+	switch mode {
+	case native.HTTP:
+		return "http"
+	case native.TCP:
+		return "tcp"
+	case native.ICMP:
+		return "icmp"
+	default:
+		return fmt.Sprint(mode)
+	}
+}
+
+func (n NativeOpts) secondaryPingMode() native.Proto {
+	switch n.PingMode {
+	case native.TCP:
+		return native.HTTP
+	case native.HTTP:
+		return native.TCP
+	case native.ICMP:
+		return native.TCP
+	default:
+		return n.PingMode
+	}
+}
+
+func (n NativeOpts) secondaryMode() native.TestMode {
+	switch n.Mode {
+	case native.HTTPTest:
+		return native.TCPTest
+	case native.TCPTest:
+		return native.HTTPTest
+	default:
+		return n.Mode
+	}
 }
 
 func parseServer(server *native.Server) (speedtest.Server, error) {
@@ -119,118 +226,4 @@ func parseServer(server *native.Server) (speedtest.Server, error) {
 		Location: server.Name,
 		Country:  server.Country,
 	}, nil
-}
-
-type testClient interface {
-	serverClient
-	FetchServerByIDContext(context.Context, string) (*native.Server, error)
-	GetTotalDownload() int64
-	GetTotalUpload() int64
-}
-
-func (n *Native) RunTest(ctx context.Context, server int) (results.SpeedtestOutput, error) {
-	return runTest(
-		ctx,
-		nativeClient(
-			native.WithUserConfig(&native.UserConfig{
-				PingMode:       n.opts.PingMode,
-				TestMode:       n.opts.Mode,
-				MaxConnections: n.opts.MaxConnections,
-			}),
-		),
-		server,
-		n.opts,
-	)
-}
-
-func runTest(
-	ctx context.Context,
-	client testClient,
-	serverID int,
-	opts NativeOpts,
-) (results.SpeedtestOutput, error) {
-	user, err := client.FetchUserInfoContext(ctx)
-	if err != nil {
-		return results.SpeedtestOutput{}, fmt.Errorf("fetch user info: %w", err)
-	}
-	server, err := client.FetchServerByIDContext(ctx, strconv.Itoa(serverID))
-	if err != nil {
-		return results.SpeedtestOutput{}, fmt.Errorf("fetch server %d: %w", serverID, err)
-	}
-	parsed, err := parseServer(server)
-	if err != nil {
-		return results.SpeedtestOutput{}, err
-	}
-
-	if err := server.PingTestContext(ctx, nil); err != nil {
-		return results.SpeedtestOutput{}, fmt.Errorf("run ping test: %w", err)
-	}
-	if err := server.DownloadTestContext(ctx); err != nil {
-		return results.SpeedtestOutput{}, fmt.Errorf("run download test: %w", err)
-	}
-	if server.DLSpeed < 0 {
-		return results.SpeedtestOutput{}, fmt.Errorf("download measurement unavailable")
-	}
-	if err := server.UploadTestContext(ctx); err != nil {
-		return results.SpeedtestOutput{}, fmt.Errorf("run upload test: %w", err)
-	}
-	if server.ULSpeed < 0 {
-		return results.SpeedtestOutput{}, fmt.Errorf("upload measurement unavailable")
-	}
-
-	elapsed := func(duration *time.Duration) int {
-		if duration == nil {
-			return 0
-		}
-		return int(duration.Milliseconds())
-	}
-	millis := func(duration time.Duration) float64 { return float64(duration) / float64(time.Millisecond) }
-	out := results.SpeedtestOutput{
-		Provider: new("ookla-native"),
-		Metadata: map[string]any{
-			"mode":            modeString(opts.Mode),
-			"max_connections": opts.MaxConnections,
-		},
-		Type:      "result",
-		Timestamp: time.Now().UTC(),
-		Ping: results.Ping{
-			Latency: millis(server.Latency),
-			Jitter:  millis(server.Jitter),
-			Low:     millis(server.MinLatency),
-			High:    millis(server.MaxLatency),
-		},
-		Download: results.Measurement{
-			Bandwidth: int(server.DLSpeed),
-			Bytes:     int(client.GetTotalDownload()),
-			Elapsed:   elapsed(server.TestDuration.Download),
-		},
-		Upload: results.Measurement{
-			Bandwidth: int(server.ULSpeed),
-			Bytes:     int(client.GetTotalUpload()),
-			Elapsed:   elapsed(server.TestDuration.Upload),
-		},
-		Server: &results.Server{
-			ID:       parsed.ID,
-			Host:     parsed.Host,
-			Port:     parsed.Port,
-			Name:     parsed.Name,
-			Location: parsed.Location,
-			Country:  parsed.Country,
-		},
-		Result: nil,
-	}
-	populateInterface(user, &out)
-
-	return out, nil
-}
-
-func modeString(mode native.TestMode) string {
-	switch mode {
-	case native.HTTPTest:
-		return "http"
-	case native.TCPTest:
-		return "tcp"
-	default:
-		return fmt.Sprint(mode)
-	}
 }

@@ -60,6 +60,7 @@ These options apply when `PROVIDER=ookla-native`:
 | `NATIVE_TEST_MODE` | `http` | Protocol for download and upload tests: `http` or `tcp`. |
 | `NATIVE_PING_MODE` | `tcp` | Protocol for ping tests: `tcp`, `http`, or `icmp`. This is independent of `NATIVE_TEST_MODE`. |
 | `NATIVE_MAX_CONNECTIONS` | The number of logical CPUs | Maximum number of concurrent connections used for speed tests. Set a positive integer to override the default; `0` also selects the default. |
+| `NATIVE_AUTO_FALLBACK` | `true` | Retry a failed ping, download, or upload phase using a fallback protocol. Set to `false` to disable fallback. |
 
 For example, to run native download and upload tests over TCP with up to eight connections:
 
@@ -71,6 +72,8 @@ NATIVE_MAX_CONNECTIONS=8
 ```
 
 Set `NATIVE_PING_MODE` to `http` to measure HTTP request latency, or `icmp` for ICMP echo latency. ICMP uses a raw socket and may require additional permissions; some networks or servers also filter ICMP traffic.
+
+Protocol fallback is enabled by default. When an HTTP or TCP phase fails, the native provider tries the other protocol; for ICMP ping, the fallback is TCP. Each phase falls back independently, and the result metadata records the protocol used for each phase. Set `NATIVE_AUTO_FALLBACK=false` to disable this behavior.
 
 ## Weather
 

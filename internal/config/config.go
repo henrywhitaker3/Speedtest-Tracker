@@ -199,6 +199,7 @@ type Native struct {
 	PingMode       PingMode `env:"PING_MODE,default=tcp"`
 	TestMode       TestMode `env:"TEST_MODE,default=http"`
 	MaxConnections int      `env:"MAX_CONNECTIONS"`
+	AutoFallback   bool     `env:"AUTO_FALLBACK,default=true"`
 }
 
 type ServerBlocklist []int

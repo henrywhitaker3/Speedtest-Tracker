@@ -36,6 +36,7 @@ type NativeResponse struct {
 	PingMode       config.PingMode `json:"ping_mode"`
 	TestMode       config.TestMode `json:"test_mode"`
 	MaxConnections int             `json:"max_connections"`
+	AutoFallback   bool            `json:"auto_fallback"`
 }
 
 type ConfigResponse struct {
@@ -83,6 +84,7 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 				PingMode:       h.conf.Native.PingMode,
 				TestMode:       h.conf.Native.TestMode,
 				MaxConnections: h.conf.Native.MaxConnections,
+				AutoFallback:   h.conf.Native.AutoFallback,
 			}
 		}
 

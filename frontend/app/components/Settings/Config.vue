@@ -6,7 +6,7 @@
       </h2>
     </template>
 
-    <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <dl class="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
       <div>
         <dt class="text-muted text-sm">
           Schedule
@@ -74,6 +74,26 @@
             {{ configStore.config?.native?.max_connections ?? '-' }}
           </dd>
         </div>
+        <div>
+          <dt class="text-muted flex items-center gap-1 text-sm">
+            Protocol auto-fallback
+            <UTooltip text="Retries ping, download, or upload with an alternative protocol if the configured protocol fails or a measurement is unavailable.">
+              <button
+                type="button"
+                aria-label="About protocol auto-fallback"
+                class="inline-flex"
+              >
+                <UIcon
+                  name="i-lucide-info"
+                  class="size-4"
+                />
+              </button>
+            </UTooltip>
+          </dt>
+          <dd class="mt-1 text-sm">
+            {{ autoFallbackString }}
+          </dd>
+        </div>
       </template>
     </dl>
   </UCard>
@@ -85,7 +105,7 @@
       </h2>
     </template>
 
-    <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <dl class="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
       <div>
         <dt class="text-muted text-sm">
           Provider
@@ -128,7 +148,7 @@
       </h2>
     </template>
 
-    <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <dl class="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
       <div>
         <dt class="text-muted text-sm">
           Status
@@ -160,5 +180,16 @@ const serverIds = computed(() => {
 const blockedServerIds = computed(() => {
   const ids = configStore.config?.blocked_server_id
   return ids?.length ? ids.join(', ') : '-'
+})
+
+const autoFallbackString = computed(() => {
+  const autoFallback = configStore.config?.native?.auto_fallback
+  if (!autoFallback) {
+    return '-'
+  }
+  if (autoFallback === true) {
+    return 'Enabled'
+  }
+  return 'Disabled'
 })
 </script>

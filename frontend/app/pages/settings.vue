@@ -20,7 +20,7 @@
     </div>
 
     <UCard v-if="isLoading">
-      <div class="text-muted flex items-center gap-3 py-6">
+      <div class="text-muted flex items-center gap-3 py-6 text-sm">
         <UIcon
           name="i-lucide-loader-circle"
           class="size-5 animate-spin"
@@ -31,7 +31,7 @@
 
     <UCard v-else-if="error">
       <div class="flex flex-col items-start gap-3 py-2">
-        <p class="text-error">
+        <p class="text-error text-sm">
           {{ error }}
         </p>
         <UButton

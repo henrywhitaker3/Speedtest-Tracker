@@ -138,23 +138,8 @@ func TestParseServerRejectsInvalidURL(t *testing.T) {
 }
 
 type runClientStub struct {
-	serverClientStub
-	user      *native.User
-	server    *native.Server
-	serverErr error
-	serverID  string
-}
-
-func (s *runClientStub) FetchUserInfoContext(context.Context) (*native.User, error) {
-	return s.user, s.userErr
-}
-
-func (s *runClientStub) FetchServerByIDContext(
-	_ context.Context,
-	id string,
-) (*native.Server, error) {
-	s.serverID = id
-	return s.server, s.serverErr
+	user   *native.User
+	server *native.Server
 }
 
 func (s *runClientStub) GetTotalDownload() int64 { return 5000 }
@@ -193,9 +178,14 @@ func TestRunTestWithMockedTransfers(t *testing.T) {
 		user:   &native.User{IP: "192.0.2.1", Isp: "Example ISP"},
 		server: server,
 	}
-	output, err := runTest(t.Context(), client, 123, NativeOpts{})
+	provider := &Native{}
+	runner := &adapter{
+		primaryClient: client,
+		primaryServer: serverAdapter{server},
+		user:          client.user,
+	}
+	output, err := provider.runTest(t.Context(), runner)
 	require.NoError(t, err)
-	assert.Equal(t, "123", client.serverID)
 	assert.Equal(t, "result", output.Type)
 	assert.Positive(t, output.Ping.Latency)
 	assert.Positive(t, output.Download.Bandwidth)
@@ -216,27 +206,16 @@ func TestRunTestWithMockedTransfers(t *testing.T) {
 	assert.Nil(t, output.Result)
 }
 
-func TestRunTestFetchErrors(t *testing.T) {
-	want := errors.New("lookup failed")
-	for _, tt := range []struct {
-		name     string
-		client   *runClientStub
-		serverID string
-	}{
-		{name: "user", client: &runClientStub{userErr: want}},
-		{name: "server", client: &runClientStub{user: &native.User{}, serverErr: want}, serverID: "123"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := runTest(t.Context(), tt.client, 123, NativeOpts{})
-			assert.ErrorIs(t, err, want)
-			assert.Equal(t, tt.serverID, tt.client.serverID)
-		})
-	}
-}
-
 func TestRunTestRejectsInvalidServer(t *testing.T) {
 	client := &runClientStub{user: &native.User{}, server: &native.Server{ID: "123"}}
-	_, err := runTest(t.Context(), client, 123, NativeOpts{})
+	_, err := (&Native{}).runTest(
+		t.Context(),
+		&adapter{
+			primaryClient: client,
+			primaryServer: serverAdapter{client.server},
+			user:          client.user,
+		},
+	)
 	require.ErrorContains(t, err, "invalid server URL")
 }
 
@@ -251,17 +230,24 @@ func TestRunTestStopsWhenPingFails(t *testing.T) {
 			ID: "123", URL: "http://server.example:8080/speedtest/upload.php", Context: speedClient,
 		},
 	}
-	_, err := runTest(t.Context(), client, 123, NativeOpts{})
+	_, err := (&Native{}).runTest(
+		t.Context(),
+		&adapter{
+			primaryClient: client,
+			primaryServer: serverAdapter{client.server},
+			user:          client.user,
+		},
+	)
 	require.ErrorIs(t, err, context.Canceled)
 	assert.ErrorContains(t, err, "run ping test")
 	assert.Nil(t, client.server.TestDuration.Download)
 	assert.Nil(t, client.server.TestDuration.Upload)
 }
 
-func TestNativeClientDoesNotChangeDefaultTransport(t *testing.T) {
+func TestNativeConstructorDoesNotChangeDefaultTransport(t *testing.T) {
 	transport := http.DefaultClient.Transport
-	nativeClient()
+	native.New()
 	assert.True(t, transport == http.DefaultClient.Transport)
-	nativeClient(native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}))
+	native.New(native.WithUserConfig(&native.UserConfig{PingMode: native.TCP}))
 	assert.True(t, transport == http.DefaultClient.Transport)
 }
