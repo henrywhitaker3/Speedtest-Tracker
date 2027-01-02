@@ -8,7 +8,7 @@
 
     <div
       v-if="isLoading"
-      class="text-muted flex items-center gap-3 py-2"
+      class="text-muted flex items-center gap-3 py-2 text-sm"
     >
       <UIcon
         name="i-lucide-loader-circle"
@@ -21,7 +21,7 @@
       v-else-if="error"
       class="flex flex-col items-start gap-3 py-2"
     >
-      <p class="text-error">
+      <p class="text-error text-sm">
         {{ error }}
       </p>
       <UButton
@@ -50,7 +50,7 @@
         class="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
-          <p class="font-medium capitalize">
+          <p class="text-sm font-medium capitalize">
             {{ notification.kind ?? 'Unknown' }}
           </p>
           <p class="text-muted font-mono text-sm break-all">

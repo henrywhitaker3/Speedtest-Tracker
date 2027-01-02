@@ -184,7 +184,7 @@ const blockedServerIds = computed(() => {
 
 const autoFallbackString = computed(() => {
   const autoFallback = configStore.config?.native?.auto_fallback
-  if (!autoFallback) {
+  if (autoFallback === undefined) {
     return '-'
   }
   if (autoFallback === true) {

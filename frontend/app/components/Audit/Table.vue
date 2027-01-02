@@ -38,7 +38,7 @@
         v-if="error"
         class="flex flex-col items-start gap-3 py-2"
       >
-        <p class="text-error">
+        <p class="text-error text-sm">
           Unable to load audit logs.
         </p>
         <UButton

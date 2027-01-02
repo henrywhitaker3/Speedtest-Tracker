@@ -46,6 +46,15 @@ test('shows native settings only for the native provider', async ({ page }) => {
   await expect(page.getByText('Max connections', { exact: true })).toHaveCount(0)
 })
 
+test('shows the configured protocol auto-fallback state', async ({ page }) => {
+  for (const [value, expected] of [[true, 'Enabled'], [false, 'Disabled'], [undefined, '-']] as const) {
+    await mockApi(page, { config: { body: { provider: 'ookla-native', native: { auto_fallback: value } } } })
+    await page.goto('/settings')
+    const setting = page.locator('div').filter({ has: page.getByText('Protocol auto-fallback', { exact: true }) }).filter({ has: page.locator('dd') }).last()
+    await expect(setting.locator('dd')).toHaveText(expected)
+  }
+})
+
 test('shows blocked server IDs and an empty placeholder', async ({ page }) => {
   await mockApi(page, { config: { body: { blocked_server_id: [456, 789] } } })
   await page.goto('/settings')
