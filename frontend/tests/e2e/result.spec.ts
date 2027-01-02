@@ -38,6 +38,28 @@ test('shows a completed result with its details and workflow', async ({ page }) 
   await expect(page.getByText('"result-1"').last()).toBeVisible()
 })
 
+test('toggles skipped timeline steps and remembers the preference', async ({ page }) => {
+  await mockApi(page, {
+    result: { body: { ...result, status: { steps: [
+      ...result.status.steps,
+      { name: 'store weather data', status: 'skipped', completed_at: '2026-10-25T10:02:00Z' }
+    ] } } }
+  })
+  await page.goto(`/results/${result.id}`)
+  await expect(page.getByText('Store Weather Data', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Timeline settings' }).click()
+  const toggle = page.getByRole('menuitemcheckbox', { name: 'Show skipped steps' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await toggle.click()
+  await expect(page.getByText('Store Weather Data', { exact: true })).toBeVisible()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await page.reload()
+  await expect(page.getByText('Store Weather Data', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Timeline settings' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Show skipped steps' }).click()
+  await expect(page.getByText('Store Weather Data', { exact: true })).toHaveCount(0)
+})
+
 for (const status of ['completed', 'failed']) {
   test(`shows a failed run test indicator when the result has an error and the step is ${status}`, async ({ page }) => {
     await mockApi(page, {
