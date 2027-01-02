@@ -1,3 +1,23 @@
+## [2.15.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.14.0..v2.15.0) - 2027-01-02
+
+### 🚀 Features
+
+- *(native)* Add auto-fallback to try another protocol when the configured one errors - ([dc9058b](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/dc9058b6e8d46ad231274fa42a0a4537bc687a95))
+
+### 🐛 Bug Fixes
+
+- *(docker)* Update permissions to allow non-root user to write to the data dir - ([f50d7cc](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/f50d7cccc0567c800f90647271939ab74a51d572))
+- *(ui)* Use consistent font size in settings page for values - ([3419e64](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/3419e6401dbde6296b3263ca7a8c9e87961e21a6))
+- *(ui)* Add toggle to hide skipped steps from the result timeline - ([1ffed64](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/1ffed642defa1dec10c83394359c9abdd7eb0205))
+
+### 📚 Documentation
+
+- Explain how healthcheck notifications build their URLs - ([0f0435c](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/0f0435c57bdb7393a18fa28069dfc7d63c4316f4))
+- Remove link - ([631e9cb](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/631e9cba674a9a2e86e2e2438dd6afc32d20e5e6))
+
+### 📦 Dependencies
+
+- *(deps)* Update module github.com/italypaleale/francis to v0.4.3 - ([dfa1504](https://github.com/henrywhitaker3/Speedtest-Tracker/commit/dfa150422c17e408b76bc478da3218943c04ff99))
 ## [2.14.0](https://github.com/henrywhitaker3/Speedtest-Tracker/compare/v2.13.0..v2.14.0) - 2026-12-31
 
 ### 🚀 Features
