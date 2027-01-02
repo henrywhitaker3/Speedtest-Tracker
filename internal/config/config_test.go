@@ -1,12 +1,43 @@
 package config
 
 import (
+	"os"
 	"testing"
 
 	"github.com/swaggest/jsonschema-go"
 
 	"github.com/stretchr/testify/require"
 )
+
+func TestNativeAutoFallback(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		value   string
+		unset   bool
+		want    bool
+		wantErr bool
+	}{
+		{name: "defaults to enabled", unset: true, want: true},
+		{name: "disabled", value: "false"},
+		{name: "enabled", value: "true", want: true},
+		{name: "invalid", value: "invalid", wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("ACCEPT_EULA", "true")
+			t.Setenv("NATIVE_AUTO_FALLBACK", tt.value)
+			if tt.unset {
+				require.NoError(t, os.Unsetenv("NATIVE_AUTO_FALLBACK"))
+			}
+			conf, err := Load()
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, conf.Native.AutoFallback)
+		})
+	}
+}
 
 func TestItParsesNotifications(t *testing.T) {
 	tcs := []struct {

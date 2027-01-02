@@ -114,6 +114,7 @@ export type ConfigHistoricalWeatherResponse = {
 };
 
 export type ConfigNativeResponse = {
+    auto_fallback?: boolean;
     max_connections?: number;
     ping_mode?: ConfigPingMode;
     test_mode?: ConfigTestMode;

@@ -277,6 +277,7 @@ func speedtestProvider(
 			PingMode:       opts.PingMode.Mode(),
 			Mode:           opts.TestMode.Mode(),
 			MaxConnections: opts.MaxConnections,
+			AutoFallback:   opts.AutoFallback,
 		})
 	default:
 		return nil, fmt.Errorf("invalid provider %s", string(prov))
